@@ -1,5 +1,5 @@
-/* Mimo 1.10.0: offline */
-const C = "mimo-1.10.0", SHELL = ["./", "index.html", "pwa.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "assets/atkinson-next.woff2", "assets/grenze-gotisch-600.woff2", "assets/gym_dark.webp", "assets/gym_light.webp", "assets/im-fell-english-italic.woff2", "assets/im-fell-english-sc.woff2", "assets/im-fell-english.woff2", "assets/nunito-italic.woff2", "assets/nunito.woff2", "assets/rubber_dark.png", "assets/rubber_light.png", "assets/unifraktur-maguntia.woff2"];
+/* Mimo 1.11.0: offline */
+const C = "mimo-1.11.0", SHELL = ["./", "index.html", "pwa.js", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png", "icons/icon-512.png", "assets/atkinson-next.woff2", "assets/grenze-gotisch-600.woff2", "assets/gym_dark.webp", "assets/gym_light.webp", "assets/im-fell-english-italic.woff2", "assets/im-fell-english-sc.woff2", "assets/im-fell-english.woff2", "assets/nunito-italic.woff2", "assets/nunito.woff2", "assets/rubber_dark.png", "assets/rubber_light.png", "assets/unifraktur-maguntia.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("mimo-") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {

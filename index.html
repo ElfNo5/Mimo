@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self' 'sha256-GUJJ4CgPVzjTfqaYKQyBef1vae0UfT67I0GFmSgAYGw=' 'sha256-IyVAALRCClP7nlJUU6IbrnuwesSYNr8FGJGATEfgjmc='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://api.spotify.com https://accounts.spotify.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; manifest-src 'self'; worker-src 'self'; script-src 'self' 'sha256-IyVAALRCClP7nlJUU6IbrnuwesSYNr8FGJGATEfgjmc=' 'sha256-ePkcM+xO6+Se+HyJLOxB6um7XM1dXlmdcbUuJ6G+fy0='; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob: https://api.spotify.com https://accounts.spotify.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Mimo</title>
@@ -3260,32 +3260,42 @@ const AI = {
 
 /* ======================= training ======================= */
 /* Ficha de treino personalizada: questionário → programa → progressão.
-   Rules come from the evidence summarized in the project doc "mimo-ficha-evidencias.md":
-   - each muscle ≥2×/week (Schoenfeld 2016); volume with diminishing returns past ~10–20 sets/muscle/week (Schoenfeld 2017, Baz-Valle 2022, Pelland 2025);
-   - loads 30–85% give similar hypertrophy, heavier is better for strength (Lopez 2021); hypertrophy benefits from 0–5 RIR (Robinson 2024);
-   - reps-or-load progression both work (Plotkin 2022); sex does not change the rules (Roberts 2020); no cycle-based periodization (Colenso-Semple 2023);
-   - rest ≥2 min on compounds (Singer 2024), 60–90 s on isolations; beginners start lower and ramp (ACSM / Iversen 2021). */
+   Every rule and its source is in docs/treino/ficha-evidencias.md (what is evidence and what is a choice is marked there). In short:
+   - sets are counted per muscle group and week the fractional way: 1 where the muscle does the move, ½ where it helps (Pelland 2025);
+     4 a week is the least that shows growth, 10 or more grow more, with diminishing returns (Pelland 2025, ACSM 2026); about 10 per muscle
+     is the most one session can use (Remmert 2025);
+   - every big muscle group at least twice a week (ACSM 2026): with the same weekly sets the frequency changes muscle size little,
+     strength gains from it (Pelland 2025);
+   - light to heavy loads grow muscle alike when the set ends near failure; for strength 80% of the max or more is better, first in the
+     session (Lopez 2021, ACSM 2026); light sets (body, band) only work near failure (Lasevicius 2022);
+   - 0–3 repetitions in reserve: closer grows a little more muscle, strength does not need it (Robinson 2024, ACSM 2026);
+   - rest: over 60 s helps a little, nothing shows past 90 s for size (Singer 2024); heavy strength sets want over 2 min (Grgic 2018);
+   - reps-or-load progression both work (Plotkin 2022); sex does not change the rules (Roberts 2020); no cycle-based periodization
+     (Colenso-Semple 2023);
+   - a planned light week has shown no benefit (Coleman 2024): it only happens when she ends a cycle tired (Bell 2023). */
 (function(){
   /* ---------- exercise database ----------
      pattern: squat, hinge, thrust, lunge, hpush, vpush, hpull, vpull, lat, rear, curl, tri, core, calf, abd
      eq: gym (machines/cables), bb (barbell), db (dumbbells), band, body
-     k: comp | iso. avoid: knee | back | shoulder | wrist (pain flags that exclude it) */
+     k: comp | iso. avoid: knee | back | shoulder | wrist (pain flags that exclude it)
+     m: the muscles, the ones that do the move first; d = how many of them count a whole set (default 1), the rest count half
+     lv: the level it suits from (a beginner gets another move of the pattern when there is one); r: picked after the others */
   const X = {
     agach_bb:  { n:"Agachamento livre", pat:"squat", eq:["bb"], k:"comp", m:["quad","glute"], avoid:["knee","back"], how:"Barra nas costas, pés mais ou menos na largura dos ombros, desce como se fosse sentar, joelhos na direção dos pés." },
-    agach_gob: { n:"Agachamento goblet", pat:"squat", eq:["db","gym"], k:"comp", m:["quad","glute"], avoid:["knee"], how:"Halter junto ao peito, desce controlando, tronco firme, calcanhar no chão." },
+    agach_gob: { n:"Agachamento goblet", pat:"squat", eq:["db"], k:"comp", m:["quad","glute"], avoid:["knee"], how:"Halter junto ao peito, desce controlando, tronco firme, calcanhar no chão." },
     agach_body:{ n:"Agachamento sem peso", pat:"squat", eq:["body","band"], k:"comp", m:["quad","glute"], avoid:["knee"], how:"Pés na largura do quadril, desce até a coxa paralela, joelhos na direção dos pés." },
     legpress:  { n:"Leg press", pat:"squat", eq:["gym"], k:"comp", m:["quad","glute"], avoid:[], how:"Pés no meio da plataforma, desce até onde o joelho fica confortável (até 90°), lombar colada no banco." },
     hack:      { n:"Hack squat", pat:"squat", eq:["gym"], k:"comp", m:["quad","glute"], avoid:["knee","back"], how:"Pés um pouco à frente, desce profundo com controle, sem travar os joelhos em cima." },
     stiff_bb:  { n:"Stiff com barra", pat:"hinge", eq:["bb"], k:"comp", m:["ham","glute"], avoid:["back"], how:"Joelhos levemente dobrados, empurra o quadril pra trás, barra rente à perna, costas retas." },
     stiff_db:  { n:"Stiff com halteres", pat:"hinge", eq:["db"], k:"comp", m:["ham","glute"], avoid:["back"], how:"Halteres rente à coxa, quadril vai pra trás, desce até sentir o posterior, sobe apertando o glúteo." },
     gm_band:   { n:"Bom-dia com elástico", pat:"hinge", eq:["band","body"], k:"comp", m:["ham","glute"], avoid:["back"], how:"Elástico nos ombros e sob os pés, quadril vai pra trás com as costas retas." },
-    flexora:   { n:"Mesa flexora", pat:"hinge", eq:["gym"], k:"iso", m:["ham"], avoid:[], how:"Puxa o calcanhar em direção ao glúteo, quadril colado no banco, desce em 2 s." },
+    flexora:   { n:"Mesa flexora", pat:"hamiso", eq:["gym"], k:"iso", m:["ham"], avoid:[], how:"Puxa o calcanhar em direção ao glúteo, quadril colado no banco, desce em 2 s." },
     hip_bb:    { n:"Hip thrust (barra ou máquina)", pat:"thrust", eq:["bb","gym"], k:"comp", m:["glute","ham"], avoid:[], how:"Costas no banco, barra no quadril, sobe até o tronco ficar reto, segura 1 s apertando o glúteo." },
     hip_db:    { n:"Elevação pélvica com halter", pat:"thrust", eq:["db"], k:"comp", m:["glute","ham"], avoid:[], how:"Costas no banco ou chão, halter no quadril, sobe apertando o glúteo, segura 1 s." },
     ponte:     { n:"Ponte de glúteo", pat:"thrust", eq:["body","band"], k:"comp", m:["glute","ham"], avoid:[], how:"Deitada, pés no chão, sobe o quadril apertando o glúteo e segura 1 s em cima." },
-    bulg_db:   { n:"Afundo búlgaro", pat:"lunge", eq:["db","gym","bb"], k:"comp", m:["glute","quad"], avoid:["knee"], how:"Pé de trás no banco, desce reto até o joelho da frente em 90°, sobe empurrando o pé da frente inteiro." },
-    afundo:    { n:"Afundo alternado", pat:"lunge", eq:["body","db","band"], k:"comp", m:["glute","quad"], avoid:["knee"], how:"Passo à frente, desce os dois joelhos em 90°, volta e troca." },
-    stepup:    { n:"Step-up", pat:"lunge", eq:["body","db","gym"], k:"comp", m:["glute","quad"], avoid:[], how:"Sobe num degrau ou caixa baixa (uns 30 cm) empurrando o pé de cima inteiro, sem impulso da perna de baixo, desce controlando." },
+    bulg_db:   { n:"Afundo búlgaro", pat:"lunge", eq:["db","gym","bb"], k:"comp", m:["glute","quad"], d:2, lv:1, avoid:["knee"], how:"Pé de trás no banco, desce reto até o joelho da frente em 90°, sobe empurrando o pé da frente inteiro." },
+    afundo:    { n:"Afundo alternado", pat:"lunge", eq:["body","db","band"], k:"comp", m:["glute","quad"], d:2, avoid:["knee"], how:"Passo à frente, desce os dois joelhos em 90°, volta e troca." },
+    stepup:    { n:"Step-up", pat:"lunge", eq:["body","db","gym"], k:"comp", m:["glute","quad"], d:2, avoid:[], how:"Sobe num degrau ou caixa baixa (uns 30 cm) empurrando o pé de cima inteiro, sem impulso da perna de baixo, desce controlando." },
     extens:    { n:"Cadeira extensora", pat:"quadiso", eq:["gym"], k:"iso", m:["quad"], avoid:["knee"], how:"Estende o joelho por inteiro e desce em 2 s." },
     abd_maq:   { n:"Cadeira abdutora", pat:"abd", eq:["gym"], k:"iso", m:["glute"], avoid:[], how:"Abre as pernas contra a resistência e volta devagar." },
     abd_band:  { n:"Abdução com elástico", pat:"abd", eq:["band","body"], k:"iso", m:["glute"], avoid:[], how:"Elástico acima dos joelhos, afasta as pernas de lado, lento, sem balançar o tronco." },
@@ -3302,7 +3312,7 @@ const AI = {
     puxada_band:{ n:"Puxada com elástico", pat:"vpull", eq:["band"], k:"comp", m:["lat","bic"], avoid:[], how:"Elástico preso no alto, puxa os cotovelos pra baixo e pra trás." },
     remada_baixa:{ n:"Remada baixa", pat:"hpull", eq:["gym"], k:"comp", m:["back","bic"], avoid:[], how:"Coluna reta, puxa até a parte de cima da barriga (entre o umbigo e as costelas) apertando as costas, volta devagar." },
     remada_db: { n:"Remada unilateral com halter", pat:"hpull", eq:["db"], k:"comp", m:["back","bic"], avoid:[], how:"Mão e joelho no banco, puxa o halter até a cintura, cotovelo rente ao corpo." },
-    remada_bb: { n:"Remada curvada com barra", pat:"hpull", eq:["bb"], k:"comp", m:["back","bic"], avoid:["back"], how:"Tronco inclinado, costas retas, puxa a barra até a barriga." },
+    remada_bb: { n:"Remada curvada com barra", pat:"hpull", eq:["bb"], k:"comp", m:["back","bic"], r:5, lv:1, avoid:["back"], how:"Tronco inclinado, costas retas, puxa a barra até a barriga." },
     remada_mochila:{ n:"Remada com mochila", pat:"hpull", eq:["body"], k:"comp", m:["back","bic"], avoid:[], how:"Mochila com livros, uma alça em cada mão, tronco inclinado, puxa até a barriga e desce devagar." },
     remada_band:{ n:"Remada com elástico", pat:"hpull", eq:["band"], k:"comp", m:["back","bic"], avoid:[], how:"Sentada, elástico nos pés, puxa até a barriga juntando as escápulas." },
     elev_lat:  { n:"Elevação lateral", pat:"lat", eq:["db","gym","band"], k:"iso", m:["shoulder"], avoid:["shoulder"], how:"Braços abrem até a altura do ombro, peso leve, sem balançar." },
@@ -3324,7 +3334,7 @@ const AI = {
     { id:"exp", t:"Quanto você já treinou musculação?", type:"single", opts:[["none","Nunca, ou só umas aulas soltas"],["lt6","Menos de 6 meses, no total"],["lt24","De 6 meses a 2 anos, com constância"],["gt24","Mais de 2 anos, com constância"]] },
     { id:"recent", t:"E nos últimos 2 meses, quantas vezes por semana você treinou?", sub:"Vale qualquer treino de força.", type:"single", opts:[["0","Nenhuma"],["1","1 ou 2"],["3","3 ou 4"],["5","5 ou mais"]] },
     { id:"days", t:"Quantos dias por semana você consegue treinar de verdade?", sub:"Escolhe o que dá pra manter, não o ideal.", type:"single", opts:[["2","2"],["3","3"],["4","4"],["5","5"],["6","6"]] },
-    { id:"time", t:"Quanto tempo por sessão?", sub:"Contando aquecimento.", type:"single", opts:[["30","Até 30 min"],["45","Uns 45 min"],["60","Uns 60 min"],["75","75 min ou mais"]] },
+    { id:"time", t:"Quanto tempo por sessão?", sub:"Contando o aquecimento e o cardio, se você quiser cardio.", type:"single", opts:[["30","Até 30 min"],["45","Uns 45 min"],["60","Uns 60 min"],["75","75 min ou mais"]] },
     { id:"eq", t:"Onde e com o que você treina?", type:"single", opts:[["gym","Academia completa (máquinas, cabos, barras, halteres)"],["small","Academia pequena ou condomínio (halteres e algumas máquinas)"],["home","Em casa com halteres ou elástico"],["body","Em casa só com o peso do corpo"],["mixed","Misto: alguns dias na academia, outros em casa"]] },
     { id:"gymDays", t:"Desses dias, quantos são na academia?", sub:"Os outros ficam em casa. Os treinos de perna vão pra academia, que tem mais carga.", type:"single", show:a => a.eq === "mixed", opts:a => Array.from({ length: Math.max(1, +a.days - 1) }, (_, i) => [String(i + 1), String(i + 1)]) },
     { id:"homeEq", t:"E em casa, o que você tem?", type:"single", show:a => a.eq === "mixed", opts:[["home","Halteres ou elástico"],["body","Só o peso do corpo"]] },
@@ -3346,127 +3356,210 @@ const AI = {
     return 1;                                                                           /* intermediária */
   }
   const LEVEL_NAME = ["Iniciante", "Intermediária", "Avançada"];
-  /* weekly sets per muscle: start (week 1 of a cycle) → target (by week 3); priority adds; the rest sits at the floor */
+  /* weekly sets per muscle group, counted the fractional way (a whole set where the muscle does the move, half where it helps):
+     base = the band every big muscle sits in; prio = the band of what she wants to focus; floor = where the rest sits when she has a
+     focus, and the least for calves and abs, which only come in when there is room */
   const VOL = [ { base:[6, 10], prio:[8, 13], floor:4 }, { base:[10, 14], prio:[12, 18], floor:6 }, { base:[12, 16], prio:[16, 20], floor:8 } ];
-  const RIR = { hard:[1, 0], mid:[2, 1], easy:[3, 2] };     /* [compound, isolation last set] */
+  const RIR = { hard:[1, 0], mid:[2, 1], easy:[3, 2] };     /* [compound, isolation] */
+  const MUS = ["quad", "glute", "ham", "chest", "back", "shoulder", "bic", "tri", "calf", "core"], BIG = MUS.slice(0, 6);
+  const MED = 4, SESS_CAP = 10;                              /* least weekly sets that show growth · most sets of one muscle a session can use */
+  const grp = m => m === "lat" ? "back" : m;                 /* the back is one group, whatever the angle of the pull */
+  /* what one set of a move counts for each muscle group */
+  function weights(id){ const x = X[id], o = {}; if (!x || !x.m) return o; x.m.forEach((m, i) => { const g = grp(m), w = i < (x.d || 1) ? 1 : .5; if (!(o[g] >= w)) o[g] = w; }); return o; }
+  function countSets(days, setsOf){ const c = {}; days.forEach(d => d.ex.forEach(e => { const w = weights(e.id), n = setsOf ? setsOf(e) : e.sets; for (const g in w) c[g] = (c[g] || 0) + n * w[g]; })); return c; }
 
-  /* place: "gym" or "home" for a mixed sheet (or for a one-day swap); otherwise the answer decides */
+  /* place: "gym" or "home" for a mixed sheet (or for a one-day swap); otherwise the answer decides. The order is the preference:
+     who likes the barbell gets the barbell lifts, who does not gets machines first */
   function allowedEq(a, place){
-    if (place === "gym") return a.eq === "small" ? ["db", "gym"] : a.barbell === "yes" || a.barbell === "learn" ? ["gym", "db", "bb"] : ["gym", "db"];
+    const gym = a.eq === "small" ? ["db", "gym"] : a.barbell === "yes" ? ["bb", "gym", "db"] : a.barbell === "learn" ? ["gym", "db", "bb"] : ["gym", "db"];
+    if (place === "gym") return gym;
     if (place === "home") return (a.homeEq || (a.eq === "body" ? "body" : "home")) === "body" ? ["body", "band"] : ["db", "band", "body"];
-    if (a.eq === "gym") return a.barbell === "no" ? ["gym", "db"] : ["gym", "db", "bb"];
-    if (a.eq === "small") return ["db", "gym"];
+    if (a.eq === "gym" || a.eq === "small") return gym;
     if (a.eq === "home") return ["db", "band", "body"];
     return ["body", "band"];
   }
   /* rep range: with an external load (machine, dumbbell, barbell) 8–12 / 12–15; with only the body or a band the set has to be longer
      to get close to failure (similar hypertrophy with light loads taken near failure: Schoenfeld 2017, Lopez 2021; push-up ≈ light bench,
-     Kikuchi & Nakazato 2017; bands ≈ conventional equipment for strength, Lopes 2019) → 12–20 / 15–25 */
+     Kikuchi & Nakazato 2017; bands ≈ conventional equipment for strength, Lopes 2019) → 12–20 / 15–25. Heavy = the strength goal's first
+     lifts at the gym: 80% of the max or more (ACSM 2026), a little lighter while she is still learning the lift */
   const LOADED = ["gym", "db", "bb"];
   const loadedAt = (x, eqs) => x.eq.some(e => LOADED.includes(e) && eqs.includes(e));
-  function repsFor(x, eqs){
+  function repsFor(x, eqs, heavy, lvl){
     const comp = x.k === "comp";
     if (x.time) return [30, 60];
+    if (heavy) return lvl ? [4, 6] : [6, 8];
     if (!loadedAt(x, eqs)) return comp ? [12, 20] : [15, 25];
     return comp ? [8, 12] : [12, 15];
   }
+  /* rest: over a minute always; 2 min on compound lifts when the session has room, 90 s when it is short (nothing shows past 90 s for
+     size: Singer 2024); heavy strength sets 3 min, 2 min for a beginner (Grgic 2018) */
+  const restOf = (x, a, heavy, lvl, loaded) => heavy ? (lvl ? 180 : 120) : x.k === "comp" ? (+a.time <= 30 ? (loaded ? 90 : 75) : 120) : (+a.time <= 30 ? 60 : 75);
+  /* effort: her choice, except a heavy set never goes to the limit (strength does not need it: Robinson 2024) and a set without
+     external load always goes near it (light loads only work there: Lasevicius 2022; long sets are misjudged: Halperin 2022) */
+  const rirOf = (x, rir, loaded, heavy) => { const r = x.k === "comp" ? rir[0] : rir[1]; return heavy ? Math.max(r, 2) : loaded || x.time ? r : Math.min(r, 1); };
+  const HEAVY = ["squat", "hinge", "hpush", "vpush", "hpull", "vpull"];
   const placeOfEq = eq => ["gym", "small"].includes(eq) ? "gym" : ["home", "body"].includes(eq) ? "home" : null;
-  function pick(pat, a, used, place){
-    const eqs = allowedEq(a, place), pain = (a.pain || []).filter(x => x !== "none");
-    const cands = Object.entries(X).filter(([id, x]) => x.pat === pat && !used.has(id) && x.eq.some(e => eqs.includes(e)) && !x.avoid.some(p => pain.includes(p)));
-    if (!cands.length) return null;
-    /* prefer the equipment she has most (first in the list); machines first for beginners on a learn/no barbell choice */
-    const rank = x => (x.k === "iso" ? 10 : 0) + Math.min(...x.eq.map(e => eqs.indexOf(e) < 0 ? 9 : eqs.indexOf(e)));
-    cands.sort((p, q) => rank(p[1]) - rank(q[1]));
-    if (a.barbell === "learn"){ const nb = cands.find(([, x]) => !x.eq.includes("bb") || x.eq.length > 1); if (nb) { used.add(nb[0]); return nb[0]; } }
-    used.add(cands[0][0]); return cands[0][0];
+  /* the moves of a pattern she can do there, the best fit first */
+  function cands(pat, a, used, place){
+    const eqs = allowedEq(a, place), pain = (a.pain || []).filter(x => x !== "none"), lvl = a.level != null ? a.level : levelOf(a);
+    const rank = x => Math.min(...x.eq.map(e => eqs.indexOf(e) < 0 ? 9 : eqs.indexOf(e))) + (x.r || 0) + (lvl < (x.lv || 0) ? 4 : 0);
+    return Object.entries(X).filter(([id, x]) => x.pat === pat && !used.has(id) && x.eq.some(e => eqs.includes(e)) && !x.avoid.some(p => pain.includes(p))).sort((p, q) => rank(p[1]) - rank(q[1]));
   }
-  /* patterns per session type, in order; the generator trims to the time budget */
-  const TEMPL = {
-    full: ["squat", "hpull", "hinge", "hpush", "thrust", "vpull", "lunge", "vpush", "lat", "core"],
-    full2: ["hinge", "hpush", "squat", "vpull", "thrust", "hpull", "lunge", "lat", "curl", "tri", "core"],
-    lower: ["squat", "hinge", "thrust", "lunge", "quadiso", "abd", "calf", "core"],
-    upper: ["hpull", "hpush", "vpull", "vpush", "lat", "rear", "curl", "tri"],
-    push: ["hpush", "vpush", "squat", "lunge", "lat", "tri", "quadiso", "core"],
-    pull: ["hpull", "vpull", "hinge", "thrust", "rear", "curl", "abd", "calf"]
-  };
+  function peek(pat, a, used, place, memo){
+    let c = memo && memo[pat]; if (!c){ c = cands(pat, a, new Set(), place); if (memo) memo[pat] = c; }
+    c = c.filter(([id]) => !used.has(id)); if (!c.length) return null;
+    if (a.barbell === "learn"){ const nb = c.find(([, x]) => !x.eq.includes("bb") || x.eq.length > 1); if (nb) return nb[0]; }
+    return c[0][0];
+  }
+  function pick(pat, a, used, place, memo){ const id = peek(pat, a, used, place, memo); if (id) used.add(id); return id; }
+
+  /* ---------- the week ----------
+     ESS = what every session of a kind must have, so each big muscle group works at least twice a week whatever the time;
+     ALLOW = what else may come in; FALL = the stand-in when pain or equipment leaves a pattern without a move */
+  const ESS = { full:["squat", "hpush", "hpull", "hinge"], full2:["squat", "hpush", "vpull", "thrust"], lower:["squat", "hinge"], upper:["hpush", "hpull", "vpull"], push:["hpush", "vpush"], pull:["hpull", "vpull"] };
+  const LOWER = ["squat", "hinge", "thrust", "lunge", "quadiso", "hamiso", "abd", "calf", "core"], UPPER = ["hpush", "vpush", "hpull", "vpull", "lat", "rear", "curl", "tri", "core"];
+  const ALLOW = { full:[...LOWER.slice(0, 8), ...UPPER], full2:[...LOWER.slice(0, 8), ...UPPER], lower:LOWER, upper:UPPER, push:["hpush", "vpush", "lat", "tri", "core"], pull:["hpull", "vpull", "rear", "curl", "core"] };
+  const FALL = { squat:["lunge", "quadiso"], hinge:["thrust", "hamiso"], thrust:["hinge", "abd"], hpush:["vpush"], vpush:["hpush", "lat"], hpull:["vpull"], vpull:["hpull"] };
+  const TWICE = ["squat", "hpush", "hpull", "vpull"];          /* a second move of these may come in on a split day, or when it is what she wants to focus */
   const EX_BUDGET = { 30: 4, 45: 6, 60: 7, 75: 9 };
-  const SET_BUDGET = { 30: 12, 45: 18, 60: 24, 75: 30 };
-  const ESSENTIAL = { full:["squat", "hpull", "hpush"], full2:["hinge", "vpull", "hpush"], lower:["squat", "hinge"], upper:["hpull", "hpush", "vpull"], push:["hpush", "squat"], pull:["hpull", "vpull", "hinge"] };
   const PRIO_PAT = { glute:["thrust", "abd", "lunge", "hinge"], quad:["squat", "quadiso", "lunge"], back:["hpull", "vpull", "rear"], shoulder:["lat", "vpush", "rear"], chest:["hpush"], arms:["curl", "tri"], core:["core"] };
-  const PAT_MUSCLE = { squat:"quad", hinge:"ham", thrust:"glute", lunge:"glute", quadiso:"quad", abd:"glute", calf:"calf", hpush:"chest", vpush:"shoulder", hpull:"back", vpull:"lat", lat:"shoulder", rear:"shoulder", curl:"bic", tri:"tri", core:"core" };
+  const PRIO_ESS = { glute:"thrust", shoulder:"lat", core:"core" };
+  const musclesOf = p => ({ glute:["glute"], quad:["quad"], back:["back"], shoulder:["shoulder"], chest:["chest"], arms:["bic", "tri"], core:["core"] })[p] || [];
+  const DAY_NAME = { full:"Corpo todo A", full2:"Corpo todo B", lower:"Inferior", upper:"Superior", push:"Empurrar (peito, ombro, tríceps)", pull:"Puxar (costas, bíceps)" };
 
   function splitFor(a){
-    const d = +a.days, st = a.style || "auto";
-    if (d <= 3 || st === "full") return { name: d <= 2 ? "Corpo todo, 2×" : "Corpo todo, 3×", days: d === 2 ? ["full", "full2"] : ["full", "full2", "full"].slice(0, d) };
+    const d = Math.max(1, +a.days || 3), st = a.style || "auto";
+    if (d <= 3 || st === "full") return { name: `Corpo todo, ${d}×`, days: Array.from({ length: d }, (_, i) => i % 2 ? "full2" : "full") };
     if (d === 4) return { name:"Superior / inferior", days:["lower", "upper", "lower", "upper"] };
     if (d === 5) return { name:"Superior / inferior + corpo todo", days:["lower", "upper", "lower", "upper", "full"] };
-    return { name:"Empurrar / puxar / pernas, 2×", days:["push", "pull", "lower", "push", "pull", "lower"] };
+    return { name:"Empurrar / puxar / pernas, 2×", days:["push", "pull", "lower", "push", "pull", "lower"], legs: true };
   }
+  /* seconds a session takes: the warm-up (lighter sets of the first lifts; a minute when nothing is loaded), then every set with its rest */
+  const warmSecs = ex => ex.some(e => e.rmax <= 15 && !(X[e.id] && X[e.id].time)) ? 180 : 60;
+  const workSecs = e => X[e.id] && X[e.id].time ? Math.round((e.rmin + e.rmax) / 2) : e.heavy ? 30 : e.rmax > 15 ? 55 : 40;
+  const exSecs = (e, n) => (n == null ? e.sets : n) * (workSecs(e) + e.rest);
+  const cardioMin = t => !t ? 0 : /^10 min/.test(t) ? 10 : 12;
+  /* minutes a day takes (full = with the sets of the plan, not the fewer ones of the first weeks or of a light week) */
+  function minutes(P, day, full){ return (warmSecs(day.ex) + day.ex.reduce((s, e) => s + exSecs(e, full ? e.sets : setsFor(P, e)), 0)) / 60 + cardioMin(day.cardio); }
 
-  function build(a){
-    const lvl = levelOf(a), V = VOL[lvl], rir = RIR[a.int || "mid"], prio = (a.prio || []).filter(x => x !== "none");
-    const split = splitFor(a), budget = EX_BUDGET[a.time] || 6, used = new Set(), days = [];
-    /* mixed: the leg-heavy sessions go to the gym first (more load for the big lower-body moves), then spread out */
+  function build(a, opt){
+    const lvl = opt && opt.level != null ? opt.level : levelOf(a), V = VOL[lvl], rir = RIR[a.int || "mid"], prio = (a.prio || []).filter(x => x !== "none");
+    a = { ...a, level: lvl };
+    const split = splitFor(a), time = +a.time || 45, cap = EX_BUDGET[time] || 6;
+    /* mixed: the leg sessions go to the gym first (more load for the big lower-body moves), then spread out */
     const places = split.days.map(() => placeOfEq(a.eq) || "gym");
     if (a.eq === "mixed"){
-      const n = Math.max(1, Math.min(split.days.length - 1, +a.gymDays || 1)), rank = k => ({ lower:0, push:1, pull:1, full:1, full2:1, upper:2 })[k];
+      const n = Math.max(1, Math.min(split.days.length - 1, +a.gymDays || 1)), rank = k => ({ lower:0, full:1, full2:1, push:2, pull:2, upper:2 })[k];
       const order = split.days.map((k, i) => i).sort((i, j) => rank(split.days[i]) - rank(split.days[j]) || (i % 2) - (j % 2) || i - j);
       split.days.forEach((k, i) => places[i] = order.indexOf(i) < n ? "gym" : "home");
     }
     const isPrio = pat => prio.some(p => (PRIO_PAT[p] || []).includes(pat));
-    split.days.forEach((kind, di) => {
-      /* order: the essentials of the day (one lower, one push, one pull), then the priorities, then the rest of the template */
-      const all = TEMPL[kind], pats = [...new Set([...ESSENTIAL[kind], ...all.filter(isPrio), ...all])].filter(p => all.includes(p));
-      let ex = [];
-      for (const pat of pats){
-        if (ex.length >= budget) break;
-        const id = pick(pat, a, used, places[di]); if (!id) continue;
-        const x = X[id], comp = x.k === "comp", [rmin, rmax] = repsFor(x, allowedEq(a, places[di]));
-        ex.push({ id, pat, sets: comp ? 3 : 2, rmin, rmax, rir: comp ? rir[0] : rir[1], rest: comp ? 120 : 75, prio: isPrio(pat) });
-      }
-      /* compounds first (priority ones leading), isolations after */
-      ex = [...ex.filter(e => X[e.id].k === "comp" && e.prio), ...ex.filter(e => X[e.id].k === "comp" && !e.prio), ...ex.filter(e => X[e.id].k === "iso" && e.prio), ...ex.filter(e => X[e.id].k === "iso" && !e.prio)];
-      days.push({ id: "D" + (di + 1), kind, place: places[di], name: ({ full:"Corpo todo A", full2:"Corpo todo B", lower:"Inferior", upper:"Superior", push:"Empurrar (peito, ombro, tríceps) + pernas", pull:"Puxar (costas, bíceps) + posterior" })[kind] + (split.days.filter(k => k === kind).length > 1 && kind !== "full" && kind !== "full2" ? " " + (split.days.slice(0, di + 1).filter(k => k === kind).length) : ""), ex });
-      used.clear();     /* the same movement may repeat on another day of the week */
-    });
-    /* weekly volume per muscle: count direct sets, scale set counts toward the level's targets */
-    const target = m => prio.some(p => musclesOf(p).includes(m)) ? V.prio : V.base;
-    const maxSets = e => X[e.id].k === "comp" ? (lvl === 2 ? 5 : 4) : 3;
-    const owners = m => { const o = []; days.forEach(d => d.ex.forEach(e => { if (X[e.id].m[0] === m) o.push(e); })); return o; };
-    let sets = countSets(days);
-    for (const [m, n] of Object.entries(sets)){
-      const [lo, hi] = target(m);
-      if (n < lo){ let need = lo - n; const o = owners(m); for (let g = 0; need > 0 && o.some(e => e.sets < maxSets(e)) && g < 40; g++){ const e = o[g % o.length]; if (e.sets < maxSets(e)){ e.sets++; need--; } } }
-      if (n > hi){ let over = n - hi; const o = owners(m).reverse(); for (let g = 0; over > 0 && o.some(e => e.sets > 2) && g < 40; g++){ const e = o[g % o.length]; if (e.sets > 2){ e.sets--; over--; } } }
-    }
-    /* the session has to fit the time she has: trim from the end (non-priority isolations first) */
-    const sb = SET_BUDGET[a.time] || 18;
-    days.forEach(d => { const tot = () => d.ex.reduce((s, e) => s + e.sets, 0); let g = 0;
-      while (tot() > sb && g++ < 60){ const cand = [...d.ex].reverse().filter(e => e.sets > 2).sort((p, q) => (p.prio ? 1 : 0) - (q.prio ? 1 : 0) || (X[p.id].k === "comp" ? 1 : 0) - (X[q.id].k === "comp" ? 1 : 0)); if (!cand.length) break; cand[0].sets--; } });
-    if (a.cardio !== "none") days.forEach(d => { d.cardio = a.cardio === "hiit" ? (d.id === days[days.length - 1].id ? "8 × (30 s forte / 60 s leve) na bike ou esteira" : "") : "10–15 min de caminhada rápida ou bike leve"; });
-    return { v:2, at: Date.now(), level: lvl, levelName: LEVEL_NAME[lvl], split: split.name, days, rir, ramp: lvl === 0 ? 2 : lvl === 1 ? 1 : 0, cycleWeeks: lvl === 0 ? 6 : 5, week: 1, prog: {}, answers: a };
+    const pm = new Set(prio.flatMap(musclesOf)), small = g => g === "calf" || g === "core";
+    const band = g => pm.has(g) ? V.prio : [prio.length || small(g) ? V.floor : V.base[0], V.base[1]];
+    const aim = g => pm.has(g) ? V.prio[1] : small(g) ? V.floor : Math.round((band(g)[0] + V.base[1]) / 2);
+    const weight = g => pm.has(g) ? 3 : BIG.includes(g) ? 2 : small(g) ? 1 : 1.5;
+    /* the cardio comes out of the time she has: 10 min of it in a 30-minute session, 12 otherwise */
+    const cardioOf = i => a.cardio === "light" ? (time <= 30 ? "10 min de caminhada rápida ou bike leve" : "10–15 min de caminhada rápida ou bike leve") : a.cardio === "hiit" && i === split.days.length - 1 ? "8 × (30 s forte / 60 s leve) na bike ou esteira" : "";
+    const days = split.days.map((kind, i) => { const cardio = cardioOf(i); return { kind, place: places[i], cardio, ex: [], used: new Set(), memo: {}, budget: (time - cardioMin(cardio)) * 60 * 1.03 }; });
+    const mk = (d, pat, id, sets, ess, light) => { const x = X[id], eqs = allowedEq(a, d.place), loaded = loadedAt(x, eqs);
+      const heavy = !!(ess && !light && a.goal === "str" && d.place === "gym" && x.k === "comp" && loaded && HEAVY.includes(pat));
+      const [rmin, rmax] = repsFor(x, eqs, heavy, lvl), e = { id, pat, sets, rmin, rmax, rir: rirOf(x, rir, loaded, heavy), rest: restOf(x, a, heavy, lvl, loaded), prio: isPrio(pat) };
+      if (heavy) e.heavy = true; if (ess) e.ess = true; return e; };
+    const secs = d => warmSecs(d.ex) + d.ex.reduce((s, e) => s + exSecs(e), 0);
+    /* 1. the essentials of each day. Three sets each, two when the muscle they are for has four or more of them in the week */
+    const MAIN = { squat:"quad", hinge:"ham", thrust:"glute", hpush:"chest", vpush:"shoulder", hpull:"back", vpull:"back" };
+    const often = pat => split.days.reduce((n, k) => n + ESS[k].filter(p => MAIN[p] === MAIN[pat]).length, 0) >= 4;
+    days.forEach(d => { for (const pat of ESS[d.kind]){ for (const p of [pat, ...(FALL[pat] || [])]){ if (d.ex.some(e => e.pat === p)) continue; const id = pick(p, a, d.used, d.place, d.memo); if (id){ d.ex.push(mk(d, p, id, often(pat) ? 2 : 3, true)); break; } } } });
+    /*    what she wants to focus gets its own move on two days: the hip thrust, the lateral raise, the abs */
+    prio.forEach(p => { const pat = PRIO_ESS[p]; if (!pat) return; let have = days.filter(d => d.ex.some(e => e.pat === pat)).length;
+      for (const d of days){ if (have >= 2) break; if (!ALLOW[d.kind].includes(pat) || d.ex.some(e => e.pat === pat) || d.ex.length >= cap) continue;
+        const id = pick(pat, a, d.used, d.place, d.memo); if (id){ d.ex.push(mk(d, pat, id, 2, true)); have++; } } });
+    /*    … made to fit the time: three sets become two, then a heavy lift goes back to the normal range, then the last one leaves */
+    days.forEach(d => { for (let g = 0; secs(d) > d.budget && g < 40; g++){
+      const more = d.ex.filter(e => e.sets > 2); if (more.length){ more[more.length - 1].sets--; continue; }
+      const hv = d.ex.filter(e => e.heavy); if (hv.length){ const e = hv[hv.length - 1]; Object.assign(e, mk(d, e.pat, e.id, e.sets, true, true)); delete e.heavy; continue; }
+      if (d.ex.length > 2){ d.used.delete(d.ex.pop().id); continue; } break; } });
+    /* 2. the rest of the time goes where the week is furthest from its band: one more set, or one more move, whichever closes most
+          of the gap per minute. A muscle over its band, or over what one session can use, costs. First every big muscle to the
+          least of the level, then every muscle to the bottom of its band, then toward the aim (the top for a priority, the middle
+          for the rest) */
+    const maxSets = e => e.heavy ? 3 : X[e.id].k === "comp" ? (lvl === 2 ? 5 : 4) : e.prio ? 4 : 3;
+    const fill = (target, wt) => { for (let guard = 0; guard < 400; guard++){
+      const T = countSets(days); let best = null;
+      days.forEach(d => {
+        const S = countSets([d]), used = secs(d);
+        const consider = (id, n, cost, apply, sets) => {
+          if (used + cost > d.budget) return;
+          const w = weights(id); let gain = 0, pen = 0, main = 0;
+          for (const g in w){ const add = w[g] * n, have = T[g] || 0, need = target(g) - have, hi = band(g)[1];
+            if ((S[g] || 0) + add > SESS_CAP + .01) return;                                   /* more than one session can use */
+            if (need > 0) gain += (wt || weight)(g) * Math.min(need, add);
+            pen += 2 * (Math.max(0, have + add - hi) - Math.max(0, have - hi));
+            if (w[g] === 1) main = Math.max(main, S[g] || 0); }
+          if (gain - pen <= .01) return;
+          /* spread: the day with less of that muscle; a third set before a new move, a new move before a fifth set, a second move of the same pattern last */
+          const score = (gain - pen) / cost * (1 - .03 * main) * (sets === 0 ? .9 : sets < 0 ? .7 : sets === 2 ? 1.1 : sets === 3 ? .95 : .8) * (1 - .02 * d.ex.length);
+          if (!best || score > best.score + 1e-9) best = { score, apply };
+        };
+        d.ex.forEach(e => { if (e.sets < maxSets(e)) consider(e.id, 1, workSecs(e) + e.rest, () => e.sets++, e.sets); });
+        if (d.ex.length < cap) for (const pat of ALLOW[d.kind]){
+          const n = d.ex.filter(e => e.pat === pat).length; if (n >= (TWICE.includes(pat) && (!/^full/.test(d.kind) || isPrio(pat)) ? 2 : 1)) continue;
+          const id = peek(pat, a, d.used, d.place, d.memo); if (!id) continue;
+          const e = mk(d, pat, id, 2, false); consider(id, 2, exSecs(e), () => { d.used.add(id); d.ex.push(e); }, n ? -1 : 0);
+        }
+      });
+      if (!best) break; best.apply(); } };
+    fill(g => BIG.includes(g) ? Math.min(V.floor, band(g)[0]) : 0, () => 1); fill(g => band(g)[0]); fill(aim);
+    /* 3. the order: heavy lifts first (ACSM 2026), then the compounds (what she wants to focus leading), then the isolations */
+    const cls = e => e.heavy ? 0 : X[e.id].k === "comp" ? (e.prio ? 1 : 2) : e.prio ? 3 : 4;
+    const count = {};
+    const out = days.map((d, di) => { const kind = d.kind; count[kind] = (count[kind] || 0) + 1;
+      const twice = split.days.filter(k => k === kind).length > 1 && !/^full/.test(kind), base = kind === "lower" && split.legs ? "Pernas" : DAY_NAME[kind];
+      const ex = d.ex.map((e, i) => [e, i]).sort((p, q) => cls(p[0]) - cls(q[0]) || p[1] - q[1]).map(([e]) => { delete e.ess; return e; });
+      const day = { id: "D" + (di + 1), kind, place: d.place, name: base + (twice ? " " + count[kind] : ""), ex }; if (d.cardio) day.cardio = d.cardio; return day; });
+    const c = countSets(out), thin = BIG.filter(g => (c[g] || 0) < MED), ans = { ...a }; delete ans.level;
+    return { v:3, at: Date.now(), level: lvl, levelName: LEVEL_NAME[lvl], split: split.name, days: out, rir, ramp: lvl === 0 ? 2 : lvl === 1 ? 1 : 0, cycleWeeks: lvl === 0 ? 6 : 5, week: 1, prog: {}, answers: ans, thin };
   }
-  const musclesOf = p => ({ glute:["glute"], quad:["quad"], back:["back", "lat"], shoulder:["shoulder"], chest:["chest"], arms:["bic", "tri"], core:["core"] })[p] || [];
-  function countSets(days){ const c = {}; days.forEach(d => d.ex.forEach(e => { const m = X[e.id].m[0]; c[m] = (c[m] || 0) + e.sets; })); return c; }
+  /* a sheet from before these rules, rebuilt from the same answers: the history, the week and the cycle stay */
+  function upgrade(P){
+    const N = build(P.answers || {}, { level: P.level });
+    for (const k of ["at", "prog", "done", "week", "cycles", "check", "checked", "needsCheck", "custom"]) if (P[k] !== undefined) N[k] = P[k];
+    N.up = Date.now(); return N;
+  }
 
   /* ---------- week by week ----------
-     ramp: beginners do fewer sets in the first weeks (2 → 3 → target); intermediates start one set short;
-     deload: the last week of each cycle halves the sets and adds 2 RIR; then a 3-question check adjusts the next cycle. */
+     ramp: beginners do fewer sets in the first weeks (2 → 3 → target); intermediates start one set short.
+     A cycle is 5 or 6 weeks; then a 3-question check adjusts the next one. The light week (half the sets, 2 more in reserve, same
+     load) is no longer part of every cycle: it happens only when she ends the cycle tired and takes it (week = cycleWeeks + 1). */
+  const isDeload = P => !P.needsCheck && (P.week || 1) > P.cycleWeeks;
   function setsFor(P, e){
-    const w = P.week || 1, last = w === P.cycleWeeks + 1;
-    if (last) return Math.max(1, Math.round(e.sets / 2));
+    const w = P.week || 1;
+    if (e.mini) return 1;
+    if (isDeload(P)) return Math.max(1, Math.round(e.sets / 2));
     if (P.ramp && w <= P.ramp) return Math.max(2, e.sets - (P.ramp - w + 1));
     return e.sets;
   }
-  const isDeload = P => (P.week || 1) === P.cycleWeeks + 1;
-  const rirFor = (P, e) => e.rir + (isDeload(P) ? 2 : 0);
+  const rirFor = (P, e) => e.rir + (isDeload(P) && !e.mini ? 2 : 0);
+  /* what the screens say: "semana 3 de 6", or the light week */
+  const weekOf = P => ({ n: Math.min(P.week || 1, P.cycleWeeks), of: P.cycleWeeks, light: isDeload(P) });
+
+  /* ---------- the 10-minute version ----------
+     one set of each of the first moves (the compounds lead the list), near the limit, 45 s between them: a single hard set still
+     builds and keeps strength (Androulakis-Korakakis 2020; Bickel 2011). A heavy lift goes back to the normal range: no heavy set cold. */
+  function mini(P, day){
+    const a = (P && P.answers) || {}, ex = []; let s = 0;
+    for (const e of day.ex){ const x = X[e.id]; if (!x) continue;
+      const m = { ...e, sets: 1, rest: 45, rir: Math.min(e.rir == null ? 1 : e.rir, 1), mini: true };
+      if (e.heavy){ const [rmin, rmax] = repsFor(x, allowedEq(a, placeOf(P, day) || undefined)); m.rmin = rmin; m.rmax = rmax; delete m.heavy; }
+      const c = workSecs(m) + m.rest; if (ex.length >= 2 && (s + c > 600 || ex.length >= 6)) break; s += c; ex.push(m); }
+    return { ex, minutes: s / 60 };
+  }
 
   /* ---------- progression (double progression) ----------
      log: [{kg, reps}] of the last session for this exercise.
      next load: when every set hit the top of the range → add the smallest sensible step; when two or more sets missed the
-     bottom → drop one step; otherwise same load, aim for one more rep. Bodyweight moves progress by reps, then by a harder variant. */
-  const step = (id, kg) => { const x = X[id]; const lower = ["squat", "hinge", "thrust", "lunge", "quadiso", "abd", "calf"].includes(x.pat); if (x.eq.includes("gym") && !x.eq.includes("db") && kg >= 20) return lower ? 5 : 2.5; return lower ? 2 : 1; };
+     bottom → drop one step; otherwise same load, aim for one more rep. Bodyweight moves progress by a harder variant, then by reps. */
+  const step = (id, kg) => { const x = X[id]; const lower = ["squat", "hinge", "thrust", "lunge", "quadiso", "hamiso", "abd", "calf"].includes(x.pat); if (x.eq.includes("gym") && !x.eq.includes("db") && kg >= 20) return lower ? 5 : 2.5; return lower ? 2 : 1; };
   /* note = the soft wording; why + v let another voice (the Direto type, normie.js) word the same advice its own way */
   function suggest(P, e, hist){
     const h = (hist || []).filter(s => s && s.reps > 0);
@@ -3479,35 +3572,44 @@ const AI = {
     const kg = h[h.length - 1].kg || 0, top = h.every(s => s.reps >= e.rmax), low = h.filter(s => s.reps < e.rmin).length >= 2;
     const noLoadOk = X[e.id].eq.includes("body") || X[e.id].eq.includes("band");
     if (!kg && !noLoadOk) return { kg: null, why: top ? "topNoKg" : "noKg", v: { max: e.rmax }, note: top ? "Fechou " + e.rmax + " em todas. Anota a carga desta vez e sobe um pouco." : "Da última vez a carga não foi anotada. Anota hoje, que eu ajusto da próxima." };
-    if (noLoadOk && !kg){ return top ? { kg: 0, why: "bodyTop", v: { reps: e.rmax + 2 }, note: "Todas as séries no máximo: tenta " + (e.rmax + 2) + " repetições, ou deixa mais difícil (elástico mais forte, mais devagar na descida, pausa embaixo)." } : { kg: 0, why: "bodySame", v: { rir: e.rir }, note: "Mesma versão; tenta 1 repetição a mais por série, até faltar " + e.rir + " pra não aguentar." }; }
+    if (noLoadOk && !kg){ return top ? { kg: 0, why: "bodyTop", v: { reps: e.rmax + 2 }, note: "Todas as séries no máximo: deixa mais difícil (elástico mais forte, mais devagar na descida, pausa embaixo) ou tenta " + (e.rmax + 2) + " repetições." } : { kg: 0, why: "bodySame", v: { rir: e.rir }, note: "Mesma versão; tenta 1 repetição a mais por série, com " + e.rir + " sobrando." }; }
     if (top) return { kg: kg + step(e.id, kg), why: "up", v: { max: e.rmax, kg: kg + step(e.id, kg) }, note: "Fechou " + e.rmax + " em todas: sobe pra " + (kg + step(e.id, kg)) + " kg." };
     if (low) return { kg: Math.max(0, kg - step(e.id, kg)), why: "down", v: { kg: Math.max(0, kg - step(e.id, kg)) }, note: "Faltou repetição em 2 séries: desce pra " + Math.max(0, kg - step(e.id, kg)) + " kg e firma a técnica." };
     return { kg, why: "same", v: { kg }, note: "Mesmos " + kg + " kg; tenta 1 repetição a mais em cada série." };
   }
 
-  /* after each finished workout: store the session per exercise, and advance the week when every training day of the week is done */
+  /* after each finished workout: store the session per exercise, and advance the week when every training day of the week is done.
+     Each entry carries its cycle (c), so week 1 of the second cycle is not taken for week 1 of the first */
   function record(P, dayId, log){
     P.prog = P.prog || {}; P.done = P.done || [];
     for (const [id, sets] of Object.entries(log || {})) if (Array.isArray(sets) && sets.length) P.prog[id] = { sets: sets.map(s => ({ kg: +s.kg || 0, reps: +s.reps || 0 })), at: Date.now(), week: P.week };
-    P.done.push({ day: dayId, week: P.week, at: Date.now() });
-    const inWeek = P.done.filter(x => x.week === P.week).length;
-    if (inWeek >= P.days.length){ P.week = (P.week || 1) + 1; if (P.week > P.cycleWeeks + 1){ P.week = 1; P.cycles = (P.cycles || 0) + 1; P.needsCheck = true; } }
+    const c = P.cycles || 0, wk = P.week || 1;
+    P.done.push({ day: dayId, week: wk, at: Date.now(), c });
+    if (P.done.filter(x => x.c === c && x.week === wk).length >= P.days.length){
+      if (wk > P.cycleWeeks){ P.week = 1; P.cycles = c + 1; if (P.checked !== c) P.needsCheck = true; }      /* the light week is over: next cycle (a sheet that was in its light week before this rule still gets its check) */
+      else if (wk === P.cycleWeeks){ P.week = wk + 1; P.needsCheck = true; }                                 /* the cycle is done: the check decides between a light week and the next cycle */
+      else P.week = wk + 1;
+    }
     return P;
   }
-  /* 3-question check after a cycle: how the sets felt, soreness, enjoyment → ±1 set on the level's base */
+  /* the check after a cycle: how the sets felt, soreness, enjoyment → ±1 set; and whether a light week comes before the next cycle
+     (c.light; the screen suggests it when the sets felt too heavy or the soreness got in the way) */
+  const lightSuggested = c => !!c && (c.feel === "hard" || c.sore === "lot");
   function applyCheck(P, c){
-    const d = (c.feel === "easy" ? 1 : c.feel === "hard" ? -1 : 0) + (c.sore === "lot" ? -1 : 0);
-    if (d){ P.days.forEach(day => day.ex.forEach(e => { e.sets = Math.max(2, Math.min(5, e.sets + (e.prio || X[e.id].k === "comp" ? d : 0))); })); }
+    const d = (c.feel === "easy" ? 1 : c.feel === "hard" ? -1 : 0) + (c.sore === "lot" ? -1 : 0), pending = (P.week || 1) > P.cycleWeeks, cyc = P.cycles || 0;
+    if (d){ P.days.forEach(day => day.ex.forEach(e => { e.sets = Math.max(2, Math.min(e.heavy ? 3 : 5, e.sets + (e.prio || X[e.id].k === "comp" ? d : 0))); })); }
     if (c.feel === "easy" && P.ramp) P.ramp = Math.max(0, P.ramp - 1);
-    if (c.feel === "easy" && (P.cycles || 0) >= 2 && P.level < 2){ P.level++; P.levelName = LEVEL_NAME[P.level]; }
+    if (c.feel === "easy" && cyc + (pending ? 1 : 0) >= 2 && P.level < 2){ P.level++; P.levelName = LEVEL_NAME[P.level]; }
+    if (pending){ P.checked = cyc; if (!c.light){ P.week = 1; P.cycles = cyc + 1; } }
     P.needsCheck = false; P.check = { ...c, at: Date.now() };
     return P;
   }
   const placeOf = (P, day) => day.place || placeOfEq((P.answers || {}).eq) || null;
   /* "hoje vou em casa / na academia": the same session with each move swapped for one of the same pattern that fits that place.
-     Sets, reps, rest and priority stay; a move with no match there is left out (her own custom moves stay as they are). */
+     Sets and priority stay; reps, rest and effort follow the load she has there (no heavy sets at home); a move with no match there
+     is left out (her own custom moves stay as they are). */
   function swapDay(P, day, place){
-    const a = { ...(P.answers || {}) }, eqs = allowedEq(a, place), from = allowedEq(a, placeOf(P, day) || undefined);
+    const a = { ...(P.answers || {}), level: P.level || 0 }, eqs = allowedEq(a, place), from = allowedEq(a, placeOf(P, day) || undefined), rir = P.rir || RIR.mid;
     if (!a.pain) a.pain = [];
     const fits = x => x.eq.some(q => eqs.includes(q));
     const used = new Set(day.ex.filter(e => X[e.id] && fits(X[e.id])).map(e => e.id)), ex = [], lost = [];
@@ -3516,9 +3618,11 @@ const AI = {
       if (!x || x.pat === "custom"){ ex.push(e); continue; }
       const id = fits(x) ? e.id : pick(x.pat, a, used, place);
       if (!id){ lost.push(e); continue; }
-      const nx = X[id], sameLoad = id === e.id && loadedAt(nx, eqs) === loadedAt(x, from);
-      const [rmin, rmax] = sameLoad ? [e.rmin, e.rmax] : repsFor(nx, eqs);
-      ex.push({ ...e, id, rmin, rmax });
+      const nx = X[id], same = id === e.id && loadedAt(nx, eqs) === loadedAt(x, from) && !(e.heavy && place !== "gym");
+      if (same){ ex.push({ ...e }); continue; }
+      const [rmin, rmax] = repsFor(nx, eqs), n = { ...e, id, rmin, rmax };
+      if (!a.imported){ n.rir = rirOf(nx, rir, loadedAt(nx, eqs), false); if (e.heavy) n.rest = restOf(nx, a, false, a.level, loadedAt(nx, eqs)); }
+      delete n.heavy; ex.push(n);
     }
     /* keep the week's volume per muscle: a dropped move hands its sets to one that trains the same muscle, up to a sane cap */
     for (const e of lost){
@@ -3531,60 +3635,73 @@ const AI = {
     }
     return { ...day, ex, place, swapped: true, lost: lost.map(e => e.id) };
   }
-  function nextDay(P){ const done = (P.done || []).filter(x => x.week === P.week).map(x => x.day); return P.days.find(d => !done.includes(d.id)) || P.days[0]; }
+  function nextDay(P){ const c = P.cycles || 0, done = (P.done || []).filter(x => x.c === c && x.week === P.week).map(x => x.day); return P.days.find(d => !done.includes(d.id)) || P.days[0]; }
 
-  /* sheets built before v2 used 8–12 / 12–15 for moves done without external load; move those to the longer ranges (not imported sheets: those are her coach's) */
+  /* what an older saved sheet needs to keep working (the sheet itself is only rebuilt when she asks: upgrade) */
   function migrate(P){
     if (!P || !P.days) return false;
-    /* plain Portuguese for the 6-day split's names (1.8.8): generated sheets only, an imported sheet keeps her own words */
     let ch = false;
+    /* entries from before the cycles were numbered: number them the way the cycles ran then (the light week closed each one) */
+    if (Array.isArray(P.done) && P.done.some(x => x.c == null)){ let c = 0, n = 0; const last = (P.cycleWeeks || 5) + 1, per = P.days.length || 1, sorted = P.done.slice().sort((x, y) => x.at - y.at);
+      for (const it of sorted){ if (it.c != null){ c = it.c; n = 0; continue; } it.c = c; if (it.week === last && ++n >= per){ c++; n = 0; } }
+      const top = sorted[sorted.length - 1]; if (top && top.c > (P.cycles || 0)) P.cycles = top.c;
+      ch = true; }
+    /* plain Portuguese for the 6-day split's names (1.8.8): generated sheets only, an imported sheet keeps her own words */
     if (!(P.answers || {}).imported){ const ren = t => String(t || "").replace(/^Push \(/, "Empurrar (").replace(/^Pull \(/, "Puxar (").replace(/^Push \/ pull \//, "Empurrar / puxar /");
       P.days.forEach(d => { const n = ren(d.name); if (n !== d.name){ d.name = n; ch = true; } }); const sn = ren(P.split); if (P.split && sn !== P.split){ P.split = sn; ch = true; } }
     if ((P.v || 1) >= 2) return ch;
+    /* sheets built before v2 used 8–12 / 12–15 for moves done without external load; move those to the longer ranges (not imported sheets: those are her coach's) */
     const a = P.answers || {};
     if (!a.imported) P.days.forEach(d => { const eqs = allowedEq(a, placeOf(P, d) || undefined); d.ex.forEach(e => { const x = X[e.id]; if (!x || x.pat === "custom" || x.time || loadedAt(x, eqs)) return;
       if ((e.rmin === 8 && e.rmax === 12) || (e.rmin === 12 && e.rmax === 15)){ const [lo, hi] = repsFor(x, eqs); e.rmin = lo; e.rmax = hi; } }); });
     P.v = 2; return true;
   }
-  window.FICHA = { X, Q, build, swapDay, placeOf, migrate, levelOf, setsFor, rirFor, isDeload, suggest, record, applyCheck, nextDay, countSets, LEVEL_NAME };
+  /* true for a generated sheet that was built before the rules of v3 (the app offers to rebuild it) */
+  const outdated = P => !!(P && P.days && (P.v || 1) < 3 && P.answers && !P.answers.imported && P.answers.days);
+  window.FICHA = { X, Q, build, upgrade, outdated, swapDay, placeOf, migrate, levelOf, setsFor, rirFor, isDeload, weekOf, lightSuggested, suggest, record, applyCheck, nextDay, countSets, weights, minutes, mini, MUS, MED, LEVEL_NAME };
 })();
 
 const EX = {
-  aquec:   { n: "Aquecimento", sets: 1, reps: "5 min", rest: 0, how: "Polichinelo leve, círculos de braço e quadril, 10 agachamentos sem peso." },
-  agach:   { n: "Agachamento", sets: 3, reps: "12", rest: 60, how: "Pés na largura do quadril, desce como se fosse sentar, joelhos na direção dos pés." },
-  ponte:   { n: "Ponte de glúteo", sets: 3, reps: "15", rest: 45, how: "Deitada, pés no chão, sobe o quadril apertando o glúteo e segura 1 s em cima." },
-  afundo:  { n: "Afundo alternado", sets: 3, reps: "10 cada perna", rest: 60, how: "Passo à frente, desce os dois joelhos em 90°, volta e troca." },
-  flexao:  { n: "Flexão inclinada", sets: 3, reps: "8–12", rest: 60, how: "Mãos num sofá ou mesa firme, corpo reto, peito desce até perto da borda." },
-  remadaM: { n: "Remada com mochila", sets: 3, reps: "12", rest: 60, how: "Mochila com livros, tronco inclinado, puxa até a barriga e desce devagar." },
-  superman:{ n: "Superman", sets: 3, reps: "12", rest: 45, how: "De barriga pra baixo, levanta braços e pernas juntos e segura 2 s." },
-  prancha: { n: "Prancha", sets: 3, reps: "30 s", rest: 45, how: "Antebraços no chão, corpo reto da cabeça ao pé, barriga firme." },
-  panturr: { n: "Panturrilha em pé", sets: 3, reps: "15", rest: 30, how: "Sobe na ponta dos pés devagar, segura 1 s, desce controlando." },
-  abdBic:  { n: "Abdominal bicicleta", sets: 3, reps: "20", rest: 45, how: "Deitada, cotovelo em direção ao joelho oposto, sem puxar o pescoço." },
-  mont:    { n: "Escalador", sets: 3, reps: "30 s", rest: 45, how: "Em posição de flexão, traz os joelhos ao peito alternando, ritmo constante." },
-  legpress:{ n: "Leg press", sets: 3, reps: "12", rest: 75, how: "Pés no meio da plataforma, desce até 90° nos joelhos, sem tirar a lombar do banco." },
-  extens:  { n: "Cadeira extensora", sets: 3, reps: "12", rest: 60, how: "Estende o joelho por inteiro e desce em 2 s." },
-  flexora: { n: "Mesa flexora", sets: 3, reps: "12", rest: 60, how: "Puxa o calcanhar em direção ao glúteo, quadril colado no banco." },
-  elevPelv:{ n: "Elevação pélvica", sets: 3, reps: "12", rest: 75, how: "Costas no banco, barra ou halter no quadril, sobe até o tronco ficar reto." },
-  abdutora:{ n: "Cadeira abdutora", sets: 3, reps: "15", rest: 45, how: "Abre as pernas contra a resistência e volta devagar." },
-  puxada:  { n: "Puxada frontal", sets: 3, reps: "12", rest: 75, how: "Puxa a barra até a parte de cima do peito, cotovelos pra baixo, peito aberto." },
-  remadaB: { n: "Remada baixa", sets: 3, reps: "12", rest: 75, how: "Coluna reta, puxa até a parte de cima da barriga (entre o umbigo e as costelas) apertando as costas." },
-  supino:  { n: "Supino máquina", sets: 3, reps: "12", rest: 75, how: "Empurra à frente sem travar os cotovelos e volta em 2 s." },
-  desenv:  { n: "Desenvolvimento com halter", sets: 3, reps: "10", rest: 60, how: "Sentada, empurra os halteres acima da cabeça sem arquear a lombar." },
-  elevLat: { n: "Elevação lateral", sets: 3, reps: "12", rest: 45, how: "Braços abrem até a altura do ombro, peso leve, sem balançar." },
+  aquec:   { n: "Aquecimento", sets: 1, reps: "3 min", rest: 0, how: "Polichinelo leve, círculos de braço e quadril, 10 agachamentos sem peso." },
+  agach:   { n: "Agachamento", sets: 3, reps: "12–20", rest: 75, how: "Pés na largura do quadril, desce como se fosse sentar, joelhos na direção dos pés. Ficou fácil? Desce em 3 segundos e para 1 segundo embaixo." },
+  ponte:   { n: "Ponte de glúteo", sets: 3, reps: "12–20", rest: 75, how: "Deitada, pés no chão, sobe o quadril apertando o glúteo e segura 1 s em cima. Ficou fácil? Faz com uma perna de cada vez." },
+  afundo:  { n: "Afundo alternado", sets: 3, reps: "10–15 cada perna", rest: 75, how: "Passo à frente, desce os dois joelhos em 90°, volta e troca. Ficou fácil? Segura uma mochila com livros." },
+  flexao:  { n: "Flexão inclinada", sets: 3, reps: "8–15", rest: 75, how: "Mãos num sofá ou mesa firme, corpo reto, peito desce até perto da borda. Ficou fácil? Apoia as mãos num lugar mais baixo." },
+  remadaM: { n: "Remada com mochila", sets: 3, reps: "12–20", rest: 75, how: "Mochila com livros, tronco inclinado, puxa até a barriga e desce devagar. Ficou fácil? Mais livros na mochila." },
+  superman:{ n: "Superman", sets: 2, reps: "12–15", rest: 60, how: "De barriga pra baixo, levanta braços e pernas juntos e segura 2 s." },
+  prancha: { n: "Prancha", sets: 2, reps: "30–60 s", rest: 60, how: "Antebraços no chão, corpo reto da cabeça ao pé, barriga firme." },
+  panturr: { n: "Panturrilha em pé", sets: 2, reps: "15–25", rest: 60, how: "Sobe na ponta dos pés devagar, segura 1 s, desce controlando. Ficou fácil? Uma perna de cada vez." },
+  abdBic:  { n: "Abdominal bicicleta", sets: 2, reps: "20–30", rest: 60, how: "Deitada, cotovelo em direção ao joelho oposto, sem puxar o pescoço." },
+  mont:    { n: "Escalador", sets: 2, reps: "30 s", rest: 60, how: "Em posição de flexão, traz os joelhos ao peito alternando, ritmo constante." },
+  legpress:{ n: "Leg press", sets: 3, reps: "8–12", rest: 90, how: "Pés no meio da plataforma, desce até 90° nos joelhos, sem tirar a lombar do banco." },
+  extens:  { n: "Cadeira extensora", sets: 3, reps: "12–15", rest: 75, how: "Estende o joelho por inteiro e desce em 2 s." },
+  flexora: { n: "Mesa flexora", sets: 3, reps: "12–15", rest: 75, how: "Puxa o calcanhar em direção ao glúteo, quadril colado no banco." },
+  elevPelv:{ n: "Elevação pélvica", sets: 3, reps: "8–12", rest: 90, how: "Costas no banco, barra ou halter no quadril, sobe até o tronco ficar reto." },
+  abdutora:{ n: "Cadeira abdutora", sets: 2, reps: "12–15", rest: 60, how: "Abre as pernas contra a resistência e volta devagar." },
+  puxada:  { n: "Puxada frontal", sets: 3, reps: "8–12", rest: 90, how: "Puxa a barra até a parte de cima do peito, cotovelos pra baixo, peito aberto." },
+  remadaB: { n: "Remada baixa", sets: 3, reps: "8–12", rest: 90, how: "Coluna reta, puxa até a parte de cima da barriga (entre o umbigo e as costelas) apertando as costas." },
+  supino:  { n: "Supino máquina", sets: 3, reps: "8–12", rest: 90, how: "Empurra à frente sem travar os cotovelos e volta em 2 s." },
+  desenv:  { n: "Desenvolvimento com halter", sets: 3, reps: "8–12", rest: 90, how: "Sentada, empurra os halteres acima da cabeça sem arquear a lombar." },
+  elevLat: { n: "Elevação lateral", sets: 2, reps: "12–15", rest: 60, how: "Braços abrem até a altura do ombro, peso leve, sem balançar." },
   esteira: { n: "Esteira inclinada", sets: 1, reps: "15 min", rest: 0, how: "Caminhada rápida com inclinação 6–10%, num ritmo em que dá pra falar com esforço." }
 };
+/* the simple plans, for who skips the questionnaire: three whole-body sessions, so any two of them in a week train every big muscle
+   group twice (ACSM 2026). Each has a squat or lunge, a hip move, a push and a pull; ranges instead of a fixed count, because a set
+   only works when its last repetitions are hard (Robinson 2024; Lasevicius 2022 for the moves done with the body). docs/treino/ficha-evidencias.md */
 const PLANS = {
   casa: [
-    { id: "A", n: "Pernas e glúteo", ex: ["aquec", "agach", "ponte", "afundo", "panturr", "prancha"] },
-    { id: "B", n: "Parte de cima e core", ex: ["aquec", "flexao", "remadaM", "superman", "abdBic", "prancha"] },
-    { id: "C", n: "Corpo todo", ex: ["aquec", "agach", "flexao", "ponte", "mont", "abdBic"] }
+    { id: "A", n: "Corpo todo", ex: ["aquec", "agach", "flexao", "remadaM", "ponte", "prancha"] },
+    { id: "B", n: "Corpo todo", ex: ["aquec", "afundo", "flexao", "remadaM", "ponte", "superman"] },
+    { id: "C", n: "Corpo todo", ex: ["aquec", "agach", "flexao", "remadaM", "ponte", "panturr", "abdBic"] }
   ],
   academia: [
-    { id: "A", n: "Pernas e glúteo", ex: ["aquec", "legpress", "elevPelv", "flexora", "abdutora", "esteira"] },
-    { id: "B", n: "Costas, ombro e braço", ex: ["aquec", "puxada", "remadaB", "supino", "desenv", "elevLat"] },
-    { id: "C", n: "Corpo todo", ex: ["aquec", "agach", "extens", "puxada", "prancha", "esteira"] }
+    { id: "A", n: "Corpo todo", ex: ["aquec", "legpress", "supino", "puxada", "flexora", "prancha", "esteira"] },
+    { id: "B", n: "Corpo todo", ex: ["aquec", "elevPelv", "desenv", "remadaB", "extens", "abdutora"] },
+    { id: "C", n: "Corpo todo", ex: ["aquec", "legpress", "supino", "remadaB", "elevPelv", "elevLat", "esteira"] }
   ]
 };
+/* the 10-minute version of a simple session: its first five moves, without the warm-up walk-through and the treadmill */
+const miniSimple = ex => ex.filter(id => id !== "aquec" && id !== "esteira").slice(0, 5);
 /* a training day: the weekly days, unless she marked that date in the calendar (on = extra, off = folga); nothing before the start date */
 const isTrainDay = k => { if (S.start && k < S.start) return false; const o = S.cal && S.cal[k]; if (o === "on") return true; if (o === "off") return false; return S.prefs.days.includes(dowOf(k)); };
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -3655,6 +3772,7 @@ function progSession(k){
   let day = (dayId && P.days.find(x => x.id === dayId)) || FICHA.nextDay(P);
   const base = FICHA.placeOf(P, day), over = d && d.place;
   if (over && over !== base) day = FICHA.swapDay(P, day, over);
+  if (d && d.workout && d.workout.mini) day = { ...day, ex: FICHA.mini(P, day).ex };          /* the 10-minute version: one hard set of the first moves */
   return { id: day.id, n: day.name, ex: day.ex.map(e => e.id), day, prog: true, place: over || base, base };
 }
 function sessionFor(k){
@@ -3663,6 +3781,7 @@ function sessionFor(k){
   const plan = PLANS[place === "gym" ? "academia" : "casa"];
   let s = d && d.workout && d.workout.session && plan.find(x => x.id === d.workout.session);
   if (!s){ const done = Object.keys(S.log).filter(x => x < k && S.log[x].workout && S.log[x].workout.done).length; s = plan[done % plan.length]; }
+  if (d && d.workout && d.workout.mini) s = { ...s, ex: miniSimple(s.ex) };
   return { ...s, place, base };
 }
 /* the chip with where today's workout is, and the one-tap switch (only before it starts) */
@@ -3702,7 +3821,7 @@ function openSkip(){
     const r = b.dataset.skr; day(k).skip = { r, at: Date.now(), keep: r === "pain" }; buzz(8);
     const t = COACH.line(S, r === "pain" ? "plain.pain" : "skip." + r); S.bubble = null; save(); Native.reminders();
     openSheet(`<div class="row" style="gap:12px;align-items:flex-start">${pet ? `<div class="petbox" style="width:84px;height:84px;flex:0 0 auto">${petSVG(p.species, stageOf(levelOf(p.xp)), r === "pain" ? "ok" : moodOf(p))}</div>` : `<span class="skic">${ic(r === "pain" ? "heart" : "check")}</span>`}<p style="margin:0;font-weight:600">${esc(t)}</p></div>
-      ${r === "pain" ? `<p class="small muted" style="margin-top:12px">Hoje não conta como falta: a sequência continua.</p>` : `<button class="btn" id="skMini" style="margin-top:14px">Versão de 10 minutos</button>${pet ? "" : `<p class="small muted">Duas séries de cada exercício, na mesma ordem.</p>`}`}
+      ${r === "pain" ? `<p class="small muted" style="margin-top:12px">Hoje não conta como falta: a sequência continua.</p>` : `<button class="btn" id="skMini" style="margin-top:14px">Versão de 10 minutos</button>${pet ? "" : `<p class="small muted">Uma série de cada exercício, perto do seu limite.</p>`}`}
       <button class="btn alt" id="skOk" style="margin-top:10px">Tá bom</button>`);
     $("#skOk").onclick = () => { closeSheet(); render(); };
     const mn = $("#skMini"); if (mn) mn.onclick = () => { delete day(k).skip; day(k).workout = { session: sessionFor(k).id, sets: {}, log: {}, mini: true, startedAt: Date.now() }; save(); Native.reminders(); closeSheet(); Snd.unlock(); go("treino"); };
@@ -3965,19 +4084,24 @@ function renderTreino(){
   const plan = PLANS[S.prefs.place] || PLANS.casa;
   if (P && P.needsCheck && !w){ renderCycleCheck(); return; }
   if (!w && sess.prog){
-    const wk = P.week || 1, deload = FICHA.isDeload(P);
+    const wo = FICHA.weekOf(P), deload = wo.light, thin = (P.thin || []).map(g => MUSN[g] || g);
     $("#app").innerHTML = `<h1>Treino</h1>${N ? `<p class="small muted lead">O treino de hoje. Toque em Começar e o app guia série por série.</p>` : ""}
-      <div class="card stack"><span class="small muted">${isTrainDay(k) ? "Hoje" : "Hoje é descanso, mas se quiser…"} · semana ${wk} de ${P.cycleWeeks + 1}${deload ? " · semana leve" : ""}</span><h2>${esc(sess.n)}</h2>${placeBar(sess)}
-        ${deload ? `<p class="small" style="color:var(--plum)"><b>Semana leve:</b> metade das séries e mais folga. É parte do plano: o corpo consolida o que ganhou. Semana que vem volta com tudo.</p>` : ""}
+      <div class="card stack"><span class="small muted">${isTrainDay(k) ? "Hoje" : "Hoje é descanso, mas se quiser…"} · ${deload ? "semana leve" : `semana ${wo.n} de ${wo.of}`}</span><h2>${esc(sess.n)}</h2>${placeBar(sess)}
+        ${deload ? `<p class="small" style="color:var(--plum)"><b>Semana leve:</b> metade das séries e mais folga, com o mesmo peso. Você pediu um respiro depois do ciclo; semana que vem começa o próximo.</p>` : ""}
         ${sess.ex.map(id => { const m = exMeta(sess, id); return `<div class="row between small"><span>${esc(m.n)}${m.e.prio ? ' <span class="chip" style="padding:2px 8px;font-size:11px">prioridade</span>' : ""}</span><span class="muted">${m.sets} × ${esc(m.reps)}</span></div>`; }).join("")}
         ${sess.day.cardio ? `<div class="row between small"><span>Cardio no fim</span><span class="muted">${esc(sess.day.cardio)}</span></div>` : ""}
         <button class="btn" id="start">Começar</button></div>
+      ${FICHA.outdated(P) && S.prefs.fichaKeep !== 3 ? `<div class="card stack"><h3>Sua ficha pode ficar melhor</h3><p class="small muted">As regras da ficha foram revisadas: séries mais bem divididas entre os músculos, treino que cabe no tempo que você tem e descanso ajustado. Suas respostas, seu histórico e a semana em que você está continuam.</p><button class="btn" id="fUp">Atualizar a ficha</button><button class="btn alt" id="fKeep">Manter a atual</button></div>` : ""}
+      ${thin.length && totalWorkouts() < 3 ? `<div class="card"><p class="small muted">Com esse tempo por semana, ${esc(listPt(thin))} ${thin.length > 1 ? "ficam" : "fica"} com poucas séries. Um dia a mais ou sessões mais longas resolvem (Ajustes → Refazer a ficha).</p></div>` : ""}
       ${S.prefs.colica === undefined ? colicaAsk() : S.prefs.colica === "before" ? colicaCard("before") : ""}
-      ${totalWorkouts() >= 3 ? "" : N ? `<div class="card"><h3>Como funciona</h3><p class="small muted">"3 × 8–12" = 3 ${def("serie", "séries")} de 8 a 12 ${def("rep", "repetições")}. Escolha um peso (${def("kg")}) que deixe você nessa faixa e pare quando ainda daria pra fazer mais ${P.rir[0]}. Fechou o máximo em todas? Na próxima, o app sobe o peso.</p><p class="small muted">A ficha inteira está em Ajustes.</p></div>`
+      ${totalWorkouts() >= 3 ? "" : N ? `<div class="card"><h3>Como funciona</h3><p class="small muted">"3 × 8–12" = 3 ${def("serie", "séries")} de 8 a 12 ${def("rep", "repetições")}. Escolha um peso (${def("kg")}) que deixe você nessa faixa e pare quando ainda daria pra fazer mais ${P.rir[0]}. Fechou o máximo em todas? Na próxima, o app sobe o peso.</p><p class="small muted">Antes da primeira série de um exercício com peso, faça uma série leve, com metade da carga.</p><p class="small muted">A ficha inteira está em Ajustes.</p></div>`
         : `<div class="card"><h3>Como funciona</h3><p class="small muted">"3 × 8–12" = 3 séries de 8 a 12 repetições. Escolhe um peso que te deixe na faixa e para quando ainda dava fazer mais ${P.rir[0]}. Fechou o máximo em todas? Na próxima o app sobe o peso.</p>
+        <p class="small muted">Antes da primeira série de um exercício com peso, faz uma série leve, com metade da carga.</p>
         <p class="small muted">A ficha inteira está em Ajustes.</p></div>`}`;
     $("#start").onclick = () => { day(k).workout = { session: sess.id, sets: {}, log: {}, startedAt: Date.now() }; save(); Snd.unlock(); renderTreino(); };
     bindPlaceBar(k, sess); bindColicaAsk(renderTreino); bindColicaCard(renderTreino);
+    const up = $("#fUp"); if (up) up.onclick = () => { S.program = FICHA.upgrade(P); save(); toast("Ficha atualizada."); renderTreino(); };
+    const kp = $("#fKeep"); if (kp) kp.onclick = () => { S.prefs.fichaKeep = 3; save(); renderTreino(); };
     return;
   }
   if (!w){
@@ -3987,6 +4111,7 @@ function renderTreino(){
         <button class="btn" id="start">Começar</button></div>
       ${S.prefs.colica === undefined ? colicaAsk() : S.prefs.colica === "before" ? colicaCard("before") : ""}
       <div class="card"><h3>Como funciona</h3><p class="small muted">${N ? `Os treinos giram A → B → C. Em cada ${def("serie", "série")}, confira as ${def("rep", "repetições")} e toque ✓; o ${def("descanso")} começa sozinho. Faltou um dia? Nada se perde: o próximo treino continua de onde parou.` : `Os treinos giram A → B → C. Cada série marcada dá comida pra ${esc(p.name)}; terminar o treino dá um banquete e pontos pra evoluir. Faltou um dia? Nada se perde: o próximo treino continua de onde parou.`}</p>
+        <p class="small muted">${N ? "Em cada série, as últimas repetições têm que ser difíceis: pare quando ainda daria pra fazer mais 1 ou 2. Chegou ao máximo da faixa em todas as séries? Deixe mais difícil: mais peso, ou a dica de cada exercício." : "Em cada série, as últimas repetições têm que ser difíceis: para quando ainda dava pra fazer mais 1 ou 2. Chegou no máximo da faixa em todas as séries? Deixa mais difícil: mais peso, ou a dica de cada exercício."}</p>
         <p class="small muted">Dias: ${S.prefs.days.map(x => DOW[x]).join(", ")} · ${S.prefs.place === "academia" ? "academia" : "em casa"} (muda em Ajustes)</p></div>
       <div class="card"><h3>Os treinos</h3>${plan.map(s => `<p class="small"><b>${s.id} · ${esc(s.n)}</b><br><span class="muted">${s.ex.filter(x => x !== "aquec").map(x => EX[x].n).join(", ")}</span></p>`).join("")}</div>`;
     $("#start").onclick = () => { day(k).workout = { session: sess.id, sets: {}, startedAt: Date.now() }; save(); Snd.unlock(); renderTreino(); };
@@ -3994,13 +4119,13 @@ function renderTreino(){
     return;
   }
   const M = Object.fromEntries(sess.ex.map(id => [id, exMeta(sess, id)]));
-  if (w.mini) for (const id in M) M[id].sets = Math.min(2, M[id].sets);      /* the 10-minute version: 2 sets of everything, same order */
+  if (w.mini && !sess.prog) for (const id in M){ M[id].sets = 1; M[id].rest = Math.min(M[id].rest, 45); }      /* the 10-minute version: one hard set of each (the sheet's own comes from FICHA.mini) */
   if (N) for (const id in M) M[id].logs = KIT.logs(M[id]);                    /* normie and alt log kg × reps on the simple plans too */
   const all = sess.ex.reduce((a, id) => a + M[id].sets, 0), got = sess.ex.reduce((a, id) => a + Math.min(M[id].sets, w.sets[id] || 0), 0);
   w.log = w.log || {};
   const sug = id => sess.prog ? FICHA.suggest(P, M[id].e, (P.prog[id] || {}).sets) : null;
   const lastTxt = id => { const h = (P && P.prog && P.prog[id]) || null; return h && h.sets && h.sets.length ? "Última vez: " + h.sets.map(s => exTime(id) ? `${s.reps}\u00a0s` : `${s.kg ? fmtKg(s.kg) + "\u00a0kg × " : ""}${s.reps}`).join(", ") : ""; };
-  $("#app").innerHTML = `${N && KIT.head ? KIT.head({ k, sess, w, got, all, M, P }) : `<div class="row between"><div><span class="small muted">${sess.prog ? `Semana ${P.week || 1}${FICHA.isDeload(P) ? " · leve" : ""}` : "Treino " + sess.id}${w.mini ? " · versão de 10 min" : ""}${sess.place ? " · " + PLACE_TXT[sess.place].toLowerCase() : ""}</span><h1>${esc(sess.n)}</h1></div><span class="chip" id="gotChip"${N ? ` aria-label="${got} de ${all} séries feitas"` : ""}>${got}/${all}</span></div>`}
+  $("#app").innerHTML = `${N && KIT.head ? KIT.head({ k, sess, w, got, all, M, P }) : `<div class="row between"><div><span class="small muted">${sess.prog ? (FICHA.isDeload(P) ? "Semana leve" : `Semana ${FICHA.weekOf(P).n}`) : "Treino " + sess.id}${w.mini ? " · versão de 10 min" : ""}${sess.place ? " · " + PLACE_TXT[sess.place].toLowerCase() : ""}</span><h1>${esc(sess.n)}</h1></div><span class="chip" id="gotChip"${N ? ` aria-label="${got} de ${all} séries feitas"` : ""}>${got}/${all}</span></div>`}
     ${w.done ? "" : spPlayer()}
     ${w.done ? (N ? KIT.doneCard(k, w) : `<div class="card stack" style="text-align:center"><div class="petbox" style="width:150px;height:150px">${petSVG(p.species, stageOf(levelOf(p.xp)), "feliz")}</div><h2>Treino feito!</h2><p class="muted small">${esc(p.name)} tá de barriga cheia.</p><button class="btn" data-go="post">${ic("camera")} Postar no Instagram</button></div>`) : ""}
     ${w.done && S.prefs.colica === "after" ? colicaCard("after") : ""}
@@ -4066,27 +4191,37 @@ function finishWorkout(k, sess, frac){
   S.bubble = null; save(); Native.reminders();
   renderTreino();
 }
-/* after each cycle: three questions that tune the next one */
+/* after each cycle: three questions that tune the next one, and her call on a light week before it (suggested when the cycle ended heavy) */
 function renderCycleCheck(){
-  const P = PROG(), c = renderCycleCheck.st = renderCycleCheck.st || {};
+  const P = PROG(), c = renderCycleCheck.st = renderCycleCheck.st || {}, pending = (P.week || 1) > P.cycleWeeks;
   const q = (key, title, opts) => `<div class="card"><h3>${title}</h3><div class="chips" style="margin-top:10px">${opts.map(([v, l]) => `<button class="pick" data-ck="${key}" data-v="${v}" aria-pressed="${c[key] === v}">${l}</button>`).join("")}</div></div>`;
-  $("#app").innerHTML = `<h1>Fim do ciclo ${(P.cycles || 0)}</h1><p class="muted">${P.cycleWeeks + 1} semanas feitas. Três perguntas e a próxima ficha se ajusta a você.</p>
+  const ready = c.feel && c.sore && c.fun, light = c.light == null ? FICHA.lightSuggested(c) : c.light;
+  $("#app").innerHTML = `<h1>Fim do ciclo ${(P.cycles || 0) + (pending ? 1 : 0)}</h1><p class="muted">${pending ? P.cycleWeeks : P.cycleWeeks + 1} semanas feitas. Três perguntas e a próxima ficha se ajusta a você.</p>
     ${q("feel", "Como ficaram as séries no fim do ciclo?", [["easy", "Fáceis, sobrava muito"], ["ok", "Na medida"], ["hard", "Pesadas demais"]])}
     ${q("sore", "Dor muscular no dia seguinte?", [["none", "Quase nada"], ["some", "Um pouco, normal"], ["lot", "Muita, atrapalhou"]])}
     ${q("fun", "Tá gostando do treino?", [["yes", "Sim"], ["meh", "Mais ou menos"], ["no", "Não"]])}
-    <button class="btn" id="ckGo" ${c.feel && c.sore && c.fun ? "" : "disabled"}>Montar o próximo ciclo</button>
+    ${pending && ready ? `<div class="card"><h3>E antes do próximo ciclo?</h3><p class="small muted">Uma semana leve é metade das séries, com o mesmo peso. Vale quando o ciclo terminou pesado; se você está bem, pode seguir direto.</p><div class="chips" style="margin-top:10px"><button class="pick" data-lt="1" aria-pressed="${light}">Uma semana leve</button><button class="pick" data-lt="0" aria-pressed="${!light}">Seguir direto</button></div></div>` : ""}
+    <button class="btn" id="ckGo" ${ready ? "" : "disabled"}>${pending && light ? "Começar a semana leve" : "Montar o próximo ciclo"}</button>
     <button class="btn alt" id="ckRedo" style="margin-top:10px">Refazer o questionário inteiro</button>`;
   $$("[data-ck]").forEach(b => b.onclick = () => { c[b.dataset.ck] = b.dataset.v; renderCycleCheck(); });
-  $("#ckGo").onclick = () => { FICHA.applyCheck(P, c); save(); renderCycleCheck.st = null; toast(c.feel === "easy" ? "Próximo ciclo com um pouco mais de volume." : c.feel === "hard" || c.sore === "lot" ? "Próximo ciclo um pouco mais leve." : "Próximo ciclo igual, com as cargas novas."); renderTreino(); };
+  $$("[data-lt]").forEach(b => b.onclick = () => { c.light = b.dataset.lt === "1"; renderCycleCheck(); });
+  $("#ckGo").onclick = () => { const go = pending && light; FICHA.applyCheck(P, { ...c, light: go }); save(); renderCycleCheck.st = null; toast(go ? "Semana leve agora. Depois dela começa o ciclo novo." : c.feel === "easy" ? "Próximo ciclo com um pouco mais de volume." : c.feel === "hard" || c.sore === "lot" ? "Próximo ciclo um pouco mais leve." : "Próximo ciclo igual, com as cargas novas."); renderTreino(); };
   $("#ckRedo").onclick = () => startQuestionnaire(true);
 }
+/* muscle groups in plain words, and a list read aloud: "ombro e bíceps" */
+const MUSN = { quad:"coxa", ham:"posterior de coxa", glute:"glúteo", calf:"panturrilha", chest:"peito", shoulder:"ombro", back:"costas", lat:"costas", bic:"bíceps", tri:"tríceps", core:"abdômen" };
+const listPt = a => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " e " + a[a.length - 1];
 function programSheet(){
   const P = PROG(); if (!P) return;
-  const vol = FICHA.countSets(P.days), MN = { quad:"coxa", ham:"posterior", glute:"glúteo", calf:"panturrilha", chest:"peito", shoulder:"ombro", back:"costas", lat:"dorsal", bic:"bíceps", tri:"tríceps", core:"abdômen" };
+  const vol = FICHA.countSets(P.days), wo = FICHA.weekOf(P), goal = (P.answers || {}).goal, num = n => String(Math.round(n * 2) / 2).replace(".", ",");
   openSheet(`<div class="row between"><h2>Sua ficha</h2><button class="link" id="pfX">Fechar</button></div>
-    <p class="small muted">${esc(P.levelName)} · ${esc(P.split)} · ciclo de ${P.cycleWeeks} semanas + 1 leve · semana ${P.week || 1}${P.cycles ? ` · ${P.cycles} ciclo${P.cycles > 1 ? "s" : ""} feito${P.cycles > 1 ? "s" : ""}` : ""}</p>
+    <p class="small muted">${esc(P.levelName)} · ${esc(P.split)} · ciclo de ${P.cycleWeeks} semanas · ${wo.light ? "semana leve" : "semana " + wo.n}${P.cycles ? ` · ${P.cycles} ciclo${P.cycles > 1 ? "s" : ""} feito${P.cycles > 1 ? "s" : ""}` : ""}</p>
     ${P.days.map(d => { const pl = FICHA.placeOf(P, d); return `<div class="card stack" style="gap:6px"><div class="row between"><h3>${esc(d.name)}</h3>${pl ? `<span class="chip ${pl === "gym" ? "sky" : "mint"}" style="font-size:12px;padding:5px 10px">${PLACE_TXT[pl]}</span>` : ""}</div>${d.ex.map(e => { const X = FICHA.X[e.id]; return `<div class="row between small"><span>${esc(X.n)}${e.prio ? " " + ic("star") : ""}</span><span class="muted">${e.sets} × ${(e.rmin === e.rmax ? e.rmin : e.rmin + "–" + e.rmax) + (X.time ? "&nbsp;s" : "")}</span></div>`; }).join("")}${d.cardio ? `<div class="small muted">+ ${esc(d.cardio)}</div>` : ""}</div>`; }).join("")}
-    <div class="card"><h3>Séries por semana</h3><p class="small muted">${Object.entries(vol).map(([m, n]) => `${MN[m] || m} ${n}`).join(" · ")}</p><p class="small muted" style="margin-top:8px">${ic("star")} = o que você quer focar. Para cada série quando ainda dava fazer mais ${P.rir[0]}. Fechou o máximo em todas? Na próxima o app sobe o peso.</p></div>
+    <div class="card"><h3>Séries por semana</h3><p class="small muted">${FICHA.MUS.filter(m => vol[m]).map(m => `${MUSN[m]} ${num(vol[m])}`).join(" · ")}</p>
+      <p class="small muted" style="margin-top:8px">Conta uma série inteira pro músculo que faz o movimento e meia pro que ajuda. ${ic("star")} = o que você quer focar.</p>
+      ${(P.thin || []).length ? `<p class="small muted" style="margin-top:8px">Com esse tempo por semana, ${esc(listPt(P.thin.map(g => MUSN[g] || g)))} ${P.thin.length > 1 ? "ficam" : "fica"} com poucas séries. Um dia a mais ou sessões mais longas resolvem.</p>` : ""}
+      <p class="small muted" style="margin-top:8px">Para cada série quando ainda dava fazer mais ${P.rir[0]}. Fechou o máximo em todas? Na próxima o app sobe o peso. No fim do ciclo, três perguntas ajustam o próximo; a semana leve só entra se você quiser.</p>
+      ${goal === "fat" || goal === "health" ? `<p class="small muted" style="margin-top:8px">Pra saúde e fôlego, a OMS recomenda também 150 minutos por semana de atividade moderada. Caminhada rápida conta.</p>` : ""}</div>
     <button class="btn alt" id="pfRedo">Refazer o questionário</button>`);
   $("#pfX").onclick = closeSheet; $("#pfRedo").onclick = () => { closeSheet(); startQuestionnaire(true); };
 }
@@ -4221,7 +4356,7 @@ function renderAjustes(){
       <div class="srow"><span>Dias diferentes</span><button class="pick" id="aCal">${ic("calendar")} Calendário</button></div>
       ${S.start && S.start > todayKey() ? `<div class="srow"><span>Começa ${esc(niceDay(S.start))}</span><button class="pick" id="aStart">Mudar</button></div>` : ""}
       ${tgl("aNotif", !pr.notifOff, "Notificações")}</div>
-    <div class="card stack">${PROG() ? `<h3>Sua ficha</h3><p class="small muted">${esc(PROG().levelName)} · ${esc(PROG().split)} · semana ${PROG().week || 1} de ${PROG().cycleWeeks + 1}</p><div class="row"><button class="btn alt" id="fiView">Ver a ficha</button><button class="btn alt" id="fiRedo">Refazer a ficha</button></div><button class="link" id="fiImp">Trocar por uma ficha que eu já tenho</button>` : `<h3>Ficha personalizada</h3><p class="small muted">Responde um questionário e o app monta uma ficha pra você, com progressão de carga. Ou cola uma ficha que você já tem.</p><div class="row"><button class="btn" id="fiRedo">Montar minha ficha</button><button class="btn alt" id="fiImp">Já tenho uma</button></div>`}</div>
+    <div class="card stack">${PROG() ? `<h3>Sua ficha</h3><p class="small muted">${esc(PROG().levelName)} · ${esc(PROG().split)} · ${FICHA.weekOf(PROG()).light ? "semana leve" : `semana ${FICHA.weekOf(PROG()).n} de ${PROG().cycleWeeks}`}</p><div class="row"><button class="btn alt" id="fiView">Ver a ficha</button><button class="btn alt" id="fiRedo">Refazer a ficha</button></div><button class="link" id="fiImp">Trocar por uma ficha que eu já tenho</button>` : `<h3>Ficha personalizada</h3><p class="small muted">Responde um questionário e o app monta uma ficha pra você, com progressão de carga. Ou cola uma ficha que você já tem.</p><div class="row"><button class="btn" id="fiRedo">Montar minha ficha</button><button class="btn alt" id="fiImp">Já tenho uma</button></div>`}</div>
     <div class="card"><h3>Você</h3><div class="srow"><label for="aName">Seu nome</label><input id="aName" class="sin" autocomplete="off" value="${esc(S.name)}"></div>
       ${pet ? `<div class="srow"><label for="aPet">Nome do bichinho</label><input id="aPet" class="sin" autocomplete="off" value="${esc(p.name)}"></div>
       <label class="f">Jeito dele</label><div class="chips">${Object.entries(COACH.PERSONAS).map(([id, x]) => `<button class="pick" data-persona="${id}" aria-pressed="${COACH.personaOf(S) === id}">${x.label}</button>`).join("")}</div>
@@ -4243,7 +4378,7 @@ function renderAjustes(){
     ${NATIVE ? `<div class="card stack" id="spCard">${spBlock()}</div>` : ""}
     <div class="card stack"><h3>Backup</h3><p class="small muted">Tudo fica só no seu celular. Copia o backup antes de trocar de aparelho.</p>
       <div class="row"><button class="btn alt" id="bOut">Copiar backup</button><button class="btn alt" id="bIn">Colar backup</button></div></div>
-    <p class="small muted" style="text-align:center;margin-top:20px">Mimo 1.10.0</p>`;
+    <p class="small muted" style="text-align:center;margin-top:20px">Mimo 1.11.0</p>`;
   const saveP = () => { save(); Native.reminders(); };
   $("#aName").onchange = e => { S.name = e.target.value.trim().slice(0, 30) || S.name; save(); };
   const ap = $("#aPet"); if (ap) ap.onchange = e => { S.pet.name = e.target.value.trim().slice(0, 20) || S.pet.name; saveP(); };
@@ -5577,14 +5712,39 @@ const INK = (() => {
     const on = s => (s.kind === "claw" ? claws.includes(s.order) : s.order <= lim + .6);
     return Object.assign({}, piece, { shapes: piece.shapes.filter(on), holes: piece.holes.filter(h => h.order <= lim + .6), segs: piece.segs.filter(s => s.kind === "claw" ? claws.includes(s.it) : s.it <= lim) });
   }
-  return { PLACES, grow, raster, partial };
+  /* every piece of one body on one square image, for the 3D figure, whose skin carries the placements' coordinates
+     (props/anim/trainer_skin.py; layout = its trainer_skin.json: the image's side in mm and where each placement's tile sits).
+     layers = [{ place, inked, fresh, newest }]: pieces from grow(), or parts of one. Three distance fields, .5 at the edge and
+     RANGE mm to each end: R = what is inked, G = the shapes growing in this cycle, B = the newest of them. It pauses between
+     pieces, so a screen stays alive while it works. The image is never stored. */
+  const RANGE = 4;
+  async function atlas(layout, layers, px = 1024, make){
+    const ppm = px / layout.atlas, cv = make ? make(px, px) : Object.assign(document.createElement("canvas"), { width: px, height: px });
+    const g = cv.getContext("2d"), im = g.createImageData(px, px), D = im.data;
+    for (let i = 3; i < D.length; i += 4) D[i] = 255;
+    for (const L of layers){
+      const T = layout.tiles[L.place], P = PLACES[L.place];
+      if (!T || !P || T.box.join() !== P.box.join()) continue;         /* the bodies were made for other boxes: bare skin, never misplaced ink */
+      const ox = Math.round(T.at[0] * ppm), oy = Math.round(T.at[1] * ppm);
+      for (const [ch, pc] of [[0, L.inked], [1, L.fresh], [2, L.newest]]){
+        if (!pc || !pc.shapes.length) continue;
+        const R = raster(pc, ppm, 2);
+        for (let j = 0; j < R.h && oy + j < px; j++) for (let i = 0; i < R.w && ox + i < px; i++)
+          D[((oy + j) * px + ox + i) * 4 + ch] = Math.max(0, Math.min(255, Math.round((.5 - R.sdf[j * R.w + i] / (2 * RANGE)) * 255)));
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    g.putImageData(im, 0, 0);
+    return { canvas: cv, mm: layout.atlas, range: RANGE };
+  }
+  return { PLACES, grow, raster, partial, atlas };
 })();
 if (typeof module !== "undefined") module.exports = INK;
 
 /* ======================= TCYCLE: the cycle tattoos in the Alt type =======================
    Every training cycle composes a tattoo, placed on the muscle group that progressed most in that cycle. Progress is measured
    only from the logged sets (records and load or rep gains); the app never looks at, asks about or mentions the user's body.
-   - Cycles: the program's own 5–6-week cycle (P.done: a cycle ends when its last week, the light one, is complete); the simple plans
+   - Cycles: the program's own 5–6-week cycle (P.done: a cycle ends when the sheet moves on to the next one); the simple plans
      and imported sheets without that history use 6-week blocks from the start date (a block ends when its last day has passed).
    - Everything is derived from the history on every call (memoised per save); the only stored thing is S.tattooSeen[cycleStart] =
      when its reveal was shown. Switching app types loses nothing: the tattoos come back from the same log.
@@ -5610,13 +5770,14 @@ const TCYCLE = (() => {
   function blocks(){
     const P = typeof PROG === "function" ? PROG() : null, out = [];
     if (P && Array.isArray(P.done) && P.done.length && P.days && P.days.length){
-      const per = P.days.length, last = (P.cycleWeeks || 5) + 1, items = P.done.slice().sort((a, b) => a.at - b.at);
-      let start = keyOf(P.at || items[0].at), count = {};
-      for (const it of items){
-        count[it.week] = (count[it.week] || 0) + 1;
-        if (it.week === last && count[it.week] >= per){ const end = keyOf(it.at); out.push({ start, end, done: true, planned: per * last }); start = addDays(end, 1); count = {}; }
-      }
-      out.push({ start, end: null, done: false, planned: per * last, week: P.week || 1 });
+      /* every finished workout carries its cycle's number (FICHA.record; older entries are numbered at boot). A cycle is over when
+         the sheet has moved on to the next one: after the end-of-cycle check, or after the light week when she takes one */
+      const planned = P.days.length * (P.cycleWeeks || 5), items = P.done.slice().sort((a, b) => a.at - b.at);
+      let start = keyOf(P.at || items[0].at), cur = items[0].c || 0, lastAt = items[0].at;
+      const close = () => { const end = keyOf(lastAt); out.push({ start, end, done: true, planned }); start = addDays(end, 1); };
+      for (const it of items){ const c = it.c || 0; if (c !== cur){ close(); cur = c; } lastAt = it.at; }
+      if ((P.cycles || 0) > cur) close();
+      out.push({ start, end: null, done: false, planned, week: P.week || 1 });
       return out;
     }
     const keys = Object.keys(S.log).filter(k => S.log[k].workout && S.log[k].workout.done).sort();
@@ -5679,6 +5840,31 @@ const TCYCLE = (() => {
              newest: Object.assign({}, P, { shapes: newest, holes: [] }), count: nM, total: main.length };
   }
   const raster = (key, pc, ppm, ss) => RAST[key] || (RAST[key] = INK.raster(pc, ppm, ss));
+
+  /* ---------- the 3D body: in Alt the person who shows the exercises (props/web/trainer3d.js) wears the same pieces. Every part's
+     layers the way part() below shows them (what is inked, the cycle's growing shapes, the newest), painted on one image over the
+     coordinates the trainer's skin carries (INK.atlas; demo3d_trainer/skin.json). In memory only, remade when the history changes ---------- */
+  let SKIN = null;
+  function layers(){
+    const st = state(), out = [];
+    for (const place of Object.keys(INK.PLACES)){
+      const own = st.owned[place], cur = st.current && st.current.place === place ? st.current : null; let inked = null, fresh = null, newest = null;
+      if (cur){ const pt = partial(cur, cur.workouts / Math.max(1, cur.planned), cur.records); if (pt.base.shapes.length) inked = pt.base; fresh = pt.fresh; newest = pt.newest; }
+      else if (own) inked = piece(place, own.tier, own.seed);
+      if ((inked && inked.shapes.length) || (fresh && fresh.shapes.length)) out.push({ place, inked, fresh, newest });
+    }
+    return out;
+  }
+  function skin(){
+    const st = state(), c = st.current, key = JSON.stringify([st.owned, c && [c.place, c.start, c.tier, c.base, c.workouts, c.records]]);
+    if (SKIN && SKIN.key === key) return SKIN.p;
+    const p = (async () => {
+      const L = layers(); if (!L.length) return null;
+      const r = await fetch("demo3d_trainer/skin.json"); if (!r.ok) return null;
+      return Object.assign(await INK.atlas(await r.json(), L), { key });
+    })().catch(() => null);
+    SKIN = { key, p }; return p;
+  }
 
   /* ---------- the drawings: the 2D figure of a person per body part and per body (www/tattoo/pose_<part>_<m|f>.json, built
      by props/sketch/pack_tattoo.py from props/anim/human.py's MakeHuman figures); the pieces are bent on with each pose's warp grid ---------- */
@@ -5999,7 +6185,7 @@ const TCYCLE = (() => {
     reveal(c, { onSeen: () => { S.tattooSeen = S.tattooSeen || {}; todo.forEach(x => { S.tattooSeen[x.start] = S.tattooSeen[x.start] || Date.now(); }); save(); }, after });
     return true;
   }
-  return { state, part, reveal, maybeReveal, bodyOf, PLACE_NAME, WHERE, _blocks: blocks, _peak: peak };
+  return { state, part, reveal, maybeReveal, bodyOf, skin, PLACE_NAME, WHERE, _blocks: blocks, _peak: peak };
 })();
 
 /* ======================= the "Alt" skin (app type alt, "com o Lux") =======================
@@ -6358,7 +6544,7 @@ const ALT = (() => {
     if (FOCUS && (!order.includes(FOCUS) || doneOf(FOCUS) || w.done)) FOCUS = null;
     ACTIVE = w.done ? null : FOCUS || order.find(id => (w.sets[id] || 0) > 0 && !doneOf(id)) || order.find(id => !doneOf(id)) || null;
     const pct = all ? Math.round(got / all * 100) : 0, from = BAR != null && BAR <= pct ? BAR : pct; BAR = pct;
-    const t = shortName(sess.n), lab = `${t === sessLabel(sess) ? "Hoje" : sessLabel(sess)}${sess.prog ? ` · semana ${P.week || 1}${FICHA.isDeload(P) ? ", leve" : ""}` : ""}${w.mini ? " · versão de 10 min" : ""}${sess.place ? " · " + PLACE_TXT[sess.place].toLowerCase() : ""}`;
+    const t = shortName(sess.n), lab = `${t === sessLabel(sess) ? "Hoje" : sessLabel(sess)}${sess.prog ? (FICHA.isDeload(P) ? " · semana leve" : ` · semana ${FICHA.weekOf(P).n}`) : ""}${w.mini ? " · versão de 10 min" : ""}${sess.place ? " · " + PLACE_TXT[sess.place].toLowerCase() : ""}`;
     queue(() => { const b = $(".abarb b"); if (b && from !== pct){ b.style.transform = `scaleX(${from / 100})`; void b.offsetWidth; b.style.transform = `scaleX(${pct / 100})`; } });
     return `<div class="atop">${OMEN.html("crest", { id: "altCrest", cls: "small", reach: 240 })}
       <span class="alab">${esc(lab)}</span><h1 class="goth" style="font-size:${fitTitle(t, 46, 30)}px">${esc(t)}</h1>
@@ -7024,6 +7210,11 @@ if (typeof window !== "undefined") window.makeRobot3D = makeRobot3D;
        "X" on something fixed or shared (machine handles, a rope, a band, a chair's edge, one dumbbell in both hands, the body's own
            shins in a knee hug): the knuckles go where the mannequin's are (two-bone IK, the elbow keeps its side).
    The bigger hand grips with its knuckles where the mannequin's are, not its wrist.
+   - where the body lies or sits, this figure is thicker than the mannequin (its back by 2-3 cm, its seat by ~2), so the clip's
+     pose would sink it into the bench or the mat. rest.json (props/anim/trainer_rest.cjs measures it on the real scene, per body
+     and clip, every few frames) gives the move that takes it off the support: the pelvis is shifted by it, the feet and the
+     fitted hands stay where they were, a free hand that rests on the floor stays down, the head is laid back down. A held bar
+     that would end inside this body (down to the chest, on the traps) is moved out to its surface, and the hands go with it.
 
    The glow. A map over the trainer's own UVs (props/anim/trainer_muscles.py) gives every texel its muscle (R = id 0..17 left,
    18..35 right, 255 none) and how far inside that plate it is (G). Tension per muscle per frame = the moment the pose asks of the
@@ -7031,38 +7222,118 @@ if (typeof window !== "undefined") window.makeRobot3D = makeRobot3D;
    reaction times its lever in a closed chain), normalised over the clip; selectorised machines use the clip's effort curve (LOAD).
    look = { grade: [saturation, brightness, flat], body: colour used when flat = 1 (Alt's dark figure), rough,
             glow: [4 colours, low to high], gain, tint: how much the lit plate takes the glow's colour, bloom: [strength, radius, threshold] | null,
-            props: { <material class>: colour } | null (the plain props repainted for this look), floor: colour | null (a disc, when no stage) } */
+            props: { <material class>: colour } | null (the plain props repainted for this look), floor: colour | null (a disc, when no stage),
+            top: { color, hem, rough, paint } (the cloth of a body that wears a top; paint = the chest muscle's colour), ink: { deep, solid, hot, fresh, newest } (the tattoos) }
+
+   The skin (props/anim/trainer_skin.py adds three more texture-coordinate sets to each body; gltfpack keeps them with -kv):
+   - the top (the feminine body): one number per vertex, how far inside the cloth the point is. Inside, the skin's paint gives way
+     to the look's cloth colour, matt, with a piping along the hems that catches the light like an edge with thickness; a muscle
+     working under it still shows, dimmed, and no tattoo does.
+   - the tattoos (Alt): where each point lies on the four cycle-tattoo placements, as coordinates on one atlas. setInk({ canvas, mm,
+     range }) takes that atlas from the app (pet/tattoo_ink.js INK.atlas: three distance fields, R = inked, G = growing this cycle,
+     B = the newest shapes) and the body wears the user's own pieces: the inked ones solid, the growing ones as a dim fill with a
+     firm edge, the newest brighter. The ink is always one step hotter than the skin round it: it ignites when the muscle under it
+     works. setInk(null) takes them off. */
 function makeTrainer3D(cfg){
   const body = cfg.body === "f" ? "f" : "m", clipsB = cfg.clips || "demo3d_plain/", trB = cfg.trainer || "demo3d_trainer/", stageB = cfg.stage || null;
   const look = Object.assign({ grade: [1, 1, 0], body: 0x17141a, rough: .72, glow: [0x4a000c, 0xb00018, 0xff1f35, 0xff8a94], gain: 1.2, tint: .7, bloom: null, props: null, floor: null }, cfg.look || {});
+  const top = Object.assign({ color: 0x3a3d44, hem: 0x55585f, rough: .93, paint: 0x8ca685 }, look.top || {});
+  const ink = Object.assign({ deep: 0x3a0006, solid: 0xd40f2b, hot: 0xffd9dc, fresh: 0xa3000b, newest: 0xff2b3f }, look.ink || {});
   const AV = "trainer_" + body + ".glb", MUSMAP = "trainer_" + body + "_mus.png";
-  const url = n => (n === AV || n === MUSMAP ? trB : n === "stage.glb" && stageB ? stageB : clipsB) + n;
+  const url = n => (n === AV || n === MUSMAP || n === "rest.json" ? trB : n === "stage.glb" && stageB ? stageB : clipsB) + n;
   const get = (n, how) => fetch(url(n)).then(r => { if (!r.ok) throw new Error(n + " " + r.status); return r[how](); });
   const MUSCLES = ["quads", "hams", "glutes", "calves", "adductors", "abductors", "chest", "lats", "upperback", "deltF", "deltS", "deltR",
                    "biceps", "triceps", "forearms", "abs", "obliques", "lowback"];
   const MI = Object.fromEntries(MUSCLES.map((m, i) => [m, i]));
-  let T = null, musTex = null, last = null;
-  const U = { ten: { value: new Float32Array(36) }, glow: { value: null }, gain: { value: look.gain }, grade: { value: null }, body: { value: null }, tint: { value: look.tint } };
+  let T = null, musTex = null, last = null, inkTex = null, inkWait, REST = null, cur = null;
+  const U = { ten: { value: new Float32Array(36) }, glow: { value: null }, gain: { value: look.gain }, grade: { value: null }, body: { value: null }, tint: { value: look.tint },
+              topC: { value: null }, hemC: { value: null }, topR: { value: top.rough }, paintC: { value: null }, ink: { value: null }, inkOn: { value: 0 }, inkMM: { value: 934 }, inkR: { value: 4 }, inkC: { value: null } };
 
-  function bodyMat(m){
+  /* the skin's extra coordinates arrive as uv1..uv3; under their own names the engine's own maps never pick them up */
+  function skinAttrs(g){
+    for (const [from, to] of [["uv1", "tatA"], ["uv2", "tatB"], ["uv3", "topD"]]) if (g.attributes[from] && !g.attributes[to]){ g.setAttribute(to, g.attributes[from]); g.deleteAttribute(from); }
+    return { tat: !!(g.attributes.tatA && g.attributes.tatB), top: !!g.attributes.topD };
+  }
+  function bodyMat(m, has){
     m.roughness = look.rough; m.metalness = 0;
+    m.defines = Object.assign({}, m.defines); if (has.tat) m.defines.TR_TAT = 1; if (has.top) m.defines.TR_TOP = 1;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { uMus: { value: musTex }, uTen: U.ten, uG: U.glow, uGain: U.gain, uGrade: U.grade, uBody: U.body, uTint: U.tint });
-      sh.fragmentShader = "uniform sampler2D uMus; uniform float uTen[36]; uniform vec3 uG[4]; uniform float uGain; uniform vec3 uGrade; uniform vec3 uBody; uniform float uTint;\n" + sh.fragmentShader
+      Object.assign(sh.uniforms, { uMus: { value: musTex }, uTen: U.ten, uG: U.glow, uGain: U.gain, uGrade: U.grade, uBody: U.body, uTint: U.tint,
+        uTopC: U.topC, uHemC: U.hemC, uTopR: U.topR, uPaintC: U.paintC, uInk: U.ink, uInkOn: U.inkOn, uInkMM: U.inkMM, uInkR: U.inkR, uInkC: U.inkC });
+      /* the quantized coordinates share the first set's transform (gltfpack) */
+      sh.vertexShader = `#ifdef TR_TAT
+          attribute vec2 tatA; attribute vec2 tatB; varying vec4 vTat;
+        #endif
+        #ifdef TR_TOP
+          attribute vec2 topD; varying vec2 vTop;
+        #endif
+        ` + sh.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+        #ifdef TR_TAT
+          vTat = vec4((mapTransform * vec3(tatA, 1.)).xy, (mapTransform * vec3(tatB, 1.)).xy);
+        #endif
+        #ifdef TR_TOP
+          vTop = (mapTransform * vec3(topD, 1.)).xy;
+        #endif`);
+      sh.fragmentShader = `uniform sampler2D uMus; uniform float uTen[36]; uniform vec3 uG[4]; uniform float uGain; uniform vec3 uGrade; uniform vec3 uBody; uniform float uTint;
+        uniform vec3 uTopC; uniform vec3 uHemC; uniform float uTopR; uniform vec3 uPaintC; uniform sampler2D uInk; uniform float uInkOn; uniform float uInkMM; uniform float uInkR; uniform vec3 uInkC[5];
+        float trTop = 0., trTopD = -1.;
+        #ifdef TR_TAT
+          varying vec4 vTat;
+          vec4 trInk(vec2 uv){      // coverage of: the inked piece, the growing shapes' fill and their firm edge, the newest shapes
+            vec3 d = (texture2D(uInk, uv).rgb - .5) * 2. * uInkR; float px = length(fwidth(uv)) * uInkMM * .7071 + 1e-4;
+            vec3 a = clamp(d / px + .5, 0., 1.);
+            return vec4(a.r, a.g, a.g * (1. - smoothstep(1.1, 1.1 + max(.7, 2. * px), d.g)), a.b);
+          }
+        #endif
+        #ifdef TR_TOP
+          varying vec2 vTop;
+        #endif
+        ` + sh.fragmentShader
         .replace("#include <map_fragment>", `#include <map_fragment>
+          #ifdef TR_TOP
+          { vec3 c0 = diffuseColor.rgb; float mx = max(c0.r, max(c0.g, c0.b)), mn = min(c0.r, min(c0.g, c0.b));      // the unpainted chest plate takes the chest's paint
+            float grey = 1. - smoothstep(.1, .24, (mx - mn) / (mx + 1e-4)), l0 = dot(c0, vec3(.2126, .7152, .0722));
+            diffuseColor.rgb = mix(c0, uPaintC * (l0 / dot(uPaintC, vec3(.2126, .7152, .0722))), grey * vTop.y); }
+          #endif
           { vec3 c0 = diffuseColor.rgb; float l0 = dot(c0, vec3(.2126, .7152, .0722));
-            diffuseColor.rgb = mix(mix(vec3(l0), c0, uGrade.x) * uGrade.y, uBody * (.55 + .9 * l0), uGrade.z); }`)
+            diffuseColor.rgb = mix(mix(vec3(l0), c0, uGrade.x) * uGrade.y, uBody * (.55 + .9 * l0), uGrade.z); }
+          #ifdef TR_TOP
+          { trTopD = (vTop.x - .5) * .25; float w = max(fwidth(trTopD), 1e-5); trTop = smoothstep(-w, w, trTopD);
+            float hem = trTop * (1. - smoothstep(.0035, .0035 + 2. * w, trTopD));
+            diffuseColor.rgb *= 1. - .3 * (1. - trTop) * (1. - smoothstep(0., .007, -trTopD));        // the skin just outside the hem sits in its shade
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(uTopC, uHemC, hem), trTop); }
+          #endif`)
+        .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+          roughnessFactor = mix(roughnessFactor, uTopR, trTop);`)
+        .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+          #ifdef TR_TOP
+          { float h = .0016 * smoothstep(0., .004, trTopD);       // the hem as a bevel: the cloth has a thickness
+            vec3 px_ = dFdx(-vViewPosition), py_ = dFdy(-vViewPosition), r1 = cross(py_, normal), r2 = cross(normal, px_); float det = dot(px_, r1);
+            if (abs(det) > 1e-12) normal = normalize(normal - (dFdx(h) * r1 + dFdy(h) * r2) / det); }
+          #endif`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
           { ivec2 sz = textureSize(uMus, 0); vec4 mt = texture2D(uMus, vMapUv);
             int id = int(texelFetch(uMus, clamp(ivec2(vMapUv * vec2(sz)), ivec2(0), sz - 1), 0).r * 255.0 + .5);
-            float t = id < 36 ? uTen[id] : 0.0, g = mt.g * t;
+            float t = id < 36 ? uTen[id] : 0.0, g = mt.g * t * (1. - .62 * trTop);
             if (g > .002){
               vec3 c = mix(uG[0], uG[1], smoothstep(.0, .45, g)); c = mix(c, uG[2], smoothstep(.4, .85, g)); c = mix(c, uG[3], smoothstep(.85, 1.15, g) * .5);
-              diffuseColor.rgb = mix(diffuseColor.rgb, c, smoothstep(.0, .55, g) * uTint);
+              diffuseColor.rgb = mix(diffuseColor.rgb, c, smoothstep(.0, .55, g) * uTint * (1. - .5 * trTop));
               totalEmissiveRadiance += c * g * uGain;
-            } }`);
+            }
+            #ifdef TR_TAT
+            { vec4 a = max(trInk(vTat.xy), trInk(vTat.zw)) * uInkOn * (1. - trTop);
+              float fill = a.g * (1. - a.r), edge = a.b * (1. - a.r), newest = a.a * (1. - a.r), hot = smoothstep(.12, .9, t);
+              vec3 line = mix(uInkC[1], uInkC[2], hot) * (.5 + 1.3 * t);                      // the ink's own light: it ignites with the muscle under it
+              diffuseColor.rgb = mix(diffuseColor.rgb, uInkC[0], max(a.r, max(.7 * fill, newest)));
+              totalEmissiveRadiance = mix(totalEmissiveRadiance, line, a.r);
+              totalEmissiveRadiance = mix(totalEmissiveRadiance, totalEmissiveRadiance * .35 + uInkC[3] * .3, fill);          // growing: a dim fill that shades the glow under it,
+              totalEmissiveRadiance = mix(totalEmissiveRadiance, line * .9, edge);                                             // inside a firm edge;
+              totalEmissiveRadiance = mix(totalEmissiveRadiance, mix(uInkC[4], uInkC[2], hot) * (.9 + .9 * t), newest); }     // the newest shapes lit
+            #endif
+          }`);
     };
-    m.customProgramCacheKey = () => "trainerbody";
+    m.customProgramCacheKey = () => "trainerbody" + (has.tat ? "T" : "") + (has.top ? "W" : "");
+    m.needsUpdate = true;
   }
 
   /* ------------------------------------------------ fitting the clip to this body */
@@ -7108,12 +7379,35 @@ function makeTrainer3D(cfg){
     const z = V3(16).set(0, 0, axisSign).applyQuaternion(up.getWorldQuaternion(Q4(8)));
     return out.addScaledVector(z, .006);
   }
+  /* the rest table at time t: the body's move (m) x 3, the neck's turn as a rotation vector (rad) x 3, left and right hand resting
+     0..1, the held bar's move (m) x 3 */
+  const RN = 11, _rs = new Float32Array(RN);
+  function restAt(c, t){
+    const r = c.rest, x = Math.max(0, Math.min(r.n - 1, t * c.data.fps / r.step)), i = Math.max(0, Math.min(r.n - 2, Math.floor(x))), a = r.n > 1 ? x - i : 0;
+    for (let k = 0; k < RN; k++){ const v0 = r.v[i * RN + k], v1 = r.v[Math.min(r.n - 1, i + 1) * RN + k]; _rs[k] = (v0 + (v1 - v0) * a) * (k === 6 || k === 7 ? .01 : 1e-4); }
+    return _rs;
+  }
   function fitPose(c, t){
     const f = c.fit, B = f.B, R = f.R;
     f.action.time = t; f.mixer.update(0); c.an.scene.updateMatrixWorld(true);
     // start from the clip's own angles every frame: three's mixer does not write a value again while its track stands still, so a
     // limb fitted last frame would otherwise be fitted again on top of itself
     for (const n of LIMBS){ const b = B[n], r = R[n]; if (b && r) b.quaternion.copy(r.quaternion); }
+    const rs = c.rest ? restAt(c, t) : null, lift = V3(20).set(0, 0, 0), barUp = V3(23).set(0, 0, 0);
+    if (c.rest){                                             // where it lies or sits this body is thicker than the mannequin: off the support by that much
+      B.pelvis.position.copy(R.pelvis.position); B.neck_01.quaternion.copy(R.neck_01.quaternion);
+      if (rs){
+        lift.set(rs[0], rs[1], rs[2]);
+        const P = B.pelvis.parent; P.updateWorldMatrix(true, false); const inv = new T.Matrix4().copy(P.matrixWorld).invert();
+        B.pelvis.position.add(V3(21).copy(lift).applyMatrix4(inv).sub(V3(22).set(0, 0, 0).applyMatrix4(inv)));
+        const ang = Math.hypot(rs[3], rs[4], rs[5]);
+        if (ang > 1e-4){                                      // the head goes back down to where it rested
+          c.fig.updateMatrixWorld(true);
+          const dq = Q4(10).setFromAxisAngle(V3(21).set(rs[3], rs[4], rs[5]).divideScalar(ang), ang), nk = B.neck_01;
+          nk.quaternion.copy(nk.parent.getWorldQuaternion(Q4(11)).invert().multiply(dq).multiply(nk.getWorldQuaternion(Q4(12))));
+        }
+      }
+    }
     c.fig.updateMatrixWorld(true);
     const tg = new T.Vector3(), bd = new T.Vector3(), y = new T.Vector3();
     for (const s of ["l", "r"]){
@@ -7121,12 +7415,24 @@ function makeTrainer3D(cfg){
       twoBone(B["thigh_" + s], B["calf_" + s], B["foot_" + s], tg, bendDir(B["thigh_" + s], B["calf_" + s], B["foot_" + s], 1, bd));
     }
     if (!f.hands) return;
+    if (rs && f.barObj && (rs[8] || rs[9] || rs[10])){        // the bar stops at this body's surface (a thicker chest, thicker traps), and the hands go with it
+      barUp.set(rs[8], rs[9], rs[10]);
+      const P = f.barObj.parent; P.updateWorldMatrix(true, false); const inv = new T.Matrix4().copy(P.matrixWorld).invert();
+      f.barObj.position.add(V3(21).copy(barUp).applyMatrix4(inv).sub(V3(22).set(0, 0, 0).applyMatrix4(inv))); f.barObj.updateMatrixWorld(true);
+    }
     for (const [i, s] of [[0, "l"], [1, "r"]]){
-      const m = f.hands[i]; if (m === "F") continue;
+      const m = f.hands[i];
+      if (m === "F"){                                         // a free hand that rests on the floor or the bench stays down when the body is lifted
+        const w = rs ? rs[6 + i] : 0; if (w < .02 || lift.lengthSq() < 1e-9) continue;
+        const hand = B["hand_" + s]; hand.getWorldPosition(tg).addScaledVector(lift, -w);
+        twoBone(B["upperarm_" + s], B["lowerarm_" + s], hand, tg, bendDir(B["upperarm_" + s], B["lowerarm_" + s], hand, -1, bd));
+        continue;
+      }
       const hand = B["hand_" + s], rh = R["hand_" + s];
       y.set(0, 1, 0).applyQuaternion(hand.getWorldQuaternion(Q4(9)));          // the hand's long axis (same angles as the mannequin's)
       rh.getWorldPosition(tg).addScaledVector(y, -f.k[s]);                     // knuckles on the mannequin's knuckles
       if (m === "B" && f.bar){                                                  // keep where the wider shoulder puts the hand, along the bar
+        tg.add(barUp);
         const ax = f.bar[1].getWorldPosition(V3(17)).sub(f.bar[0].getWorldPosition(V3(18))).normalize(), fk = hand.getWorldPosition(V3(18));
         tg.addScaledVector(ax, fk.sub(tg).dot(ax));
       }
@@ -7156,10 +7462,10 @@ function makeTrainer3D(cfg){
         }
       }
     }
-    const mode = { l: "F", r: "F" }; f.bound = []; f.bar = null;
+    const mode = { l: "F", r: "F" }; f.bound = []; f.bar = null; f.barObj = null;
     c.held.forEach((h, k) => {
       const asset = (c.data.props.find(x => x.held && x.track === h.tr) || {}).asset, d = heldBy[k];
-      if (asset === "barbell_loaded"){ const a = h.o.getObjectByName("a_ring_l"), b = h.o.getObjectByName("a_ring_r"); if (a && b){ f.bar = [a, b]; mode.l = mode.r = "B"; } return; }
+      if (asset === "barbell_loaded"){ const a = h.o.getObjectByName("a_ring_l"), b = h.o.getObjectByName("a_ring_r"); if (a && b){ f.bar = [a, b]; f.barObj = h.o; mode.l = mode.r = "B"; } return; }
       const inL = d.l >= .5, inR = d.r >= .5;
       if (inL && inR){ mode.l = mode.r = "X"; return; }       // one thing in both hands
       if (inL || inR) f.bound.push({ o: h.o, s: inL ? "l" : "r" });
@@ -7174,7 +7480,8 @@ function makeTrainer3D(cfg){
      joint: knee | hip | ankle | elbow | shoulder | spine.  mode: a support (foot | hand | knee) = closed chain, its reaction times the
      lever; "open" = gravity on the part past the joint plus the load it carries (held weight, cable, band); "eff" = the clip's effort
      curve (selectorised machines, holds, positions whose moment the pose alone does not tell).  axis: "x" flex/extend (default),
-     "z" to the side (raises, abduction), "h" = the whole horizontal moment */
+     "z" to the side (raises, abduction), "h" = the whole horizontal moment.  A sixth entry "l" | "r" keeps the line to that side
+     (a move one leg does). */
   const sq = [["quads", "knee", 1, "foot"], ["glutes", "hip", .9, "foot"], ["adductors", "hip", .35, "foot"]];
   const LOAD = {
     agach_body: sq, agach_gob: sq.concat([["upperback", "spine", .3, "open"]]), agach_bb: sq.concat([["lowback", "spine", .45, "open"]]),
@@ -7199,6 +7506,8 @@ function makeTrainer3D(cfg){
     remada_db: null, remada_band: null, remada_mochila: null,
     rosca_db: [["biceps", "elbow", 1, "open", "h"], ["forearms", "elbow", .45, "open", "h"]],
     tri_over: [["triceps", "elbow", 1, "open", "h"]], tri_banco: [["triceps", "elbow", 1, "hand", "h"], ["chest", "shoulder", .4, "hand", "h"]],
+    tri_corda: [["triceps", "elbow", 1, "open", "h"]],
+    stepup: [["quads", "knee", 1, "foot", "x", "l"], ["glutes", "hip", .9, "foot", "x", "l"], ["adductors", "hip", .3, "foot", "x", "l"]],      // the leg on the box does the work (the clip leads with the left)
     prancha: [["abs", "spine", 1, "eff"], ["obliques", "spine", .6, "eff"]], deadbug: [["abs", "hip", 1, "open", "h"], ["obliques", "hip", .5, "open", "h"]],
     elev_pern: [["abs", "hip", 1, "open", "h"], ["obliques", "hip", .5, "open", "h"]]
   };
@@ -7240,7 +7549,8 @@ function makeTrainer3D(cfg){
         const nm = side ? sg + "_" + s : sg, a = wp(nm), b = ch ? wp(side ? ch + "_" + s : ch) : a.clone().add(new T.Vector3(0, .12, 0).applyQuaternion(bp(nm).getWorldQuaternion(new T.Quaternion())));
         com[nm] = [a.lerp(b, k), mf];
       }
-      for (const s of ["l", "r"]) for (const [m, j, share, mode, ax] of spec){
+      for (const s of ["l", "r"]) for (const [m, j, share, mode, ax, only] of spec){
+        if (only && only !== s){ out[s][m][f] = 0; continue; }
         if (mode === "eff"){ out[s][m][f] = (eff ? .3 + .7 * eff[f] : 1) * share; continue; }
         const jb = j === "spine" ? "spine_01" : JB[j] + "_" + s, J = wp(jb), mom = V();
         if (mode !== "open"){
@@ -7265,25 +7575,40 @@ function makeTrainer3D(cfg){
     return out;
   }
 
+  /* the tattoos: the app's atlas ({ canvas, mm: its side in mm, range: the distance fields' reach in mm }), or null for bare skin */
+  function setInk(a){
+    if (!T){ inkWait = a; return; }
+    if (inkTex){ inkTex.dispose(); inkTex = null; }
+    if (a && a.canvas){
+      inkTex = new T.CanvasTexture(a.canvas); inkTex.flipY = false; inkTex.colorSpace = T.NoColorSpace; inkTex.premultiplyAlpha = false;
+      inkTex.generateMipmaps = true; inkTex.minFilter = T.LinearMipmapLinearFilter; inkTex.magFilter = T.LinearFilter; inkTex.anisotropy = 4;
+      U.ink.value = inkTex; U.inkMM.value = a.mm || 934; U.inkR.value = a.range || 4; U.inkOn.value = 1;
+    } else { U.ink.value = null; U.inkOn.value = 0; }
+    if (R.duration) R.seek(R.time);
+  }
   const PCLS = /_(door_wood|door_trim|metal|steel|accent|pad|rubber|frame2|frame|plate|fabric|band|foam|wood)$/;
   const R = makeRobot3D(Object.assign({}, cfg, {
     stage: stageB ? undefined : false, avatar: AV, fetchBuf: n => get(n, "arrayBuffer"), fetchJSON: n => get(n, "json"), neutral: true,
     async onInit(st, T_){
       T = T_; U.glow.value = look.glow.map(c => new T.Color(c)); U.grade.value = new T.Vector3().fromArray(look.grade); U.body.value = new T.Color(look.body);
+      U.topC.value = new T.Color(top.color); U.hemC.value = new T.Color(top.hem); U.paintC.value = new T.Color(top.paint); U.inkC.value = [ink.deep, ink.solid, ink.hot, ink.fresh, ink.newest].map(c => new T.Color(c));
+      if (inkWait !== undefined){ const a = inkWait; inkWait = undefined; setInk(a); }
       if (look.bloom){       // the glow bleeds a little light around the working muscle
         const [E, RP, UB, OP] = await Promise.all(["postprocessing/EffectComposer.js", "postprocessing/RenderPass.js", "postprocessing/UnrealBloomPass.js", "postprocessing/OutputPass.js"].map(f => import("three/addons/" + f)));
         const comp = new E.EffectComposer(st.renderer); comp.addPass(new RP.RenderPass(st.scene, st.camera));
         comp.addPass(new UB.UnrealBloomPass(new T.Vector2(256, 256), look.bloom[0], look.bloom[1], look.bloom[2])); comp.addPass(new OP.OutputPass());
         st.comp = comp; st.compSize = "";
       }
+      if (cfg.rest !== false) REST = await get("rest.json", "json").catch(() => null);        // optional: without it the body sinks a little where it lies or sits
       const bmp = await createImageBitmap(await get(MUSMAP, "blob"), { imageOrientation: "none", premultiplyAlpha: "none", colorSpaceConversion: "none" });
       musTex = new T.Texture(bmp); musTex.flipY = false; musTex.colorSpace = T.NoColorSpace; musTex.magFilter = musTex.minFilter = T.LinearFilter; musTex.generateMipmaps = false; musTex.needsUpdate = true;
     },
     async onBuild(c, T_, st, pose){
-      c.fig.traverse(o => { if (o.isMesh){ o.castShadow = true; [].concat(o.material).forEach(m => bodyMat(m)); } });
+      c.fig.traverse(o => { if (o.isMesh){ o.castShadow = true; const has = skinAttrs(o.geometry); [].concat(o.material).forEach(m => bodyMat(m, has)); } });
       if (look.props) c.props.traverse(o => { if (!o.isMesh) return; o.material = [].concat(o.material)[0].clone(); const k = (PCLS.exec(o.material.name) || [])[1], v = look.props[k];
         if (v !== undefined){ o.material.color.set(v.color ?? v); if (v.metal !== undefined) o.material.metalness = v.metal; if (v.rough !== undefined) o.material.roughness = v.rough; } });
       if (look.floor !== null && !stageB){ const fl = new T.Mesh(new T.CircleGeometry(1.7, 64), new T.MeshStandardMaterial({ color: look.floor, roughness: .92 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; c.root.add(fl); }
+      const rt = REST && REST[body] && REST[body][c.id]; c.rest = rt && rt.length >= RN ? { step: REST.step, n: rt.length / RN, v: rt } : null;
       fitSetup(c); fitHands(c, pose);
       c.ten = tension(c, pose);
     },
@@ -7294,6 +7619,7 @@ function makeTrainer3D(cfg){
       st.comp.render(); return true;
     },
     onPose(c, t, ft){
+      cur = c;
       if (c.fit && cfg.fit !== false) fitPose(c, t);       // cfg.fit false: the clip's angles as they are (for review tools)
       c.fig.updateMatrixWorld(true);
       const A = U.ten.value; A.fill(0);
@@ -7303,7 +7629,8 @@ function makeTrainer3D(cfg){
       for (const [s, o] of [["l", 0], ["r", 18]]) for (const [m, arr] of Object.entries(c.ten[s])) A[MI[m] + o] = arr[i0] + (arr[i1] - arr[i0]) * a;
     }
   }));
-  R.muscles = MUSCLES;
+  R.muscles = MUSCLES; R.setInk = setInk;
+  R.clip = () => cur;         // for the tools that measure a clip on this body (props/anim/trainer_rest.cjs)
   R.fitted = () => last;      // for review tools: how the last built clip's hands were fitted
   return R;
 }
@@ -7347,7 +7674,7 @@ const WORLD3D_ALT = {
    (with the type's neutral flag, so normie gets the clay robot with a plain face until the plain pack lands). */
 const D3_STYLES = {
   clay:  { base: "demo3d/",       world: WORLD3D,       ids: ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stepup", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_corda", "tri_over"] },
-  plain: { base: "demo3d_plain/", world: WORLD3D_PLAIN, ids: ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_over"] },
+  plain: { base: "demo3d_plain/", world: WORLD3D_PLAIN, ids: ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stepup", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_corda", "tri_over"] },
   punk:  { base: "demo3d_punk/",  world: WORLD3D_ALT,   ids: ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stepup", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_corda", "tri_over"] }   /* Alt: the punk robot (props/pack/punk) */
 };
 const D3_IDS = D3_STYLES.clay.ids;
@@ -7355,13 +7682,14 @@ const D3_IDS = D3_STYLES.clay.ids;
    (props/web/trainer3d.js; the two bodies in www/demo3d_trainer/). It plays the plain pack's clips with the plain pack's props,
    repainted for each type, in that type's world. D3_TRAINER = the clips it has (null when this build has no trainer or no plain
    pack); a move it lacks keeps the type's robot. The body is the one chosen in Ajustes (prefs.tatBody: "m" by default, or "f"). */
-const D3_TRAINER = ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_over"];
+const D3_TRAINER = ["abd_band", "abd_maq", "abd_polia", "afundo", "agach_bb", "agach_body", "agach_gob", "barra_ass", "bulg_db", "colica_01", "colica_02", "colica_03", "colica_04", "colica_05", "colica_06", "colica_07", "colica_08", "colica_09", "colica_09_r", "colica_10", "deadbug", "desenv_band", "desenv_db", "desenv_maq", "elev_lat", "elev_pern", "extens", "facepull", "flexao", "flexora", "gm_band", "hack", "hip_bb", "hip_db", "legpress", "pant", "ponte", "prancha", "puxada", "puxada_band", "rear_db", "remada_baixa", "remada_band", "remada_bb", "remada_db", "remada_mochila", "rosca_db", "stepup", "stiff_bb", "stiff_db", "supino_bb", "supino_db", "supino_maq", "tri_banco", "tri_corda", "tri_over"];
 const TRAINER_LOOK = {
-  soft: { grade: [1.3, 1.22, 0], rough: .82, glow: [0xffb3c8, 0xff7fa6, 0xff4f86, 0xfff3f6], gain: .5, tint: .92,
+  soft: { grade: [1.3, 1.22, 0], rough: .82, glow: [0xffb3c8, 0xff7fa6, 0xff4f86, 0xfff3f6], gain: .5, tint: .92, top: { color: 0xfff3ea, hem: 0xff8fab, rough: .9 },
           props: { metal: { color: 0xffd98a, metal: 0, rough: .42 }, steel: { color: 0x9dd6f5, metal: 0, rough: .5 }, accent: { color: 0xe9b94e, metal: 0, rough: .5 }, pad: 0xff8fab, rubber: 0x7d4b6e,
                    frame: { color: 0xb3a0ee, metal: 0, rough: .58 }, frame2: { color: 0x9dd6f5, metal: 0, rough: .58 }, plate: 0x8fd9b6, fabric: 0xa08be0, band: 0xff8fab, foam: 0xc6b6f2, wood: 0x8fd9b6, door_wood: 0xf3c9a2, door_trim: 0xf7e2c4 } },
-  normie: { grade: [.62, 1.02, 0], rough: .78, glow: [0xa9bcff, 0x6c8cff, 0x2457ff, 0xeef2ff], gain: .5, tint: .92 },
-  alt: { grade: [0, 1, 1], body: 0x2a262e, rough: .42, glow: [0x4a000c, 0xa3000b, 0xe0102a, 0xff2b3f], gain: 1.5, tint: .85,
+  normie: { grade: [.62, 1.02, 0], rough: .78, glow: [0xa9bcff, 0x6c8cff, 0x2457ff, 0xeef2ff], gain: .5, tint: .92, top: { color: 0x2b2e35, hem: 0x4a4e58, rough: .92 } },
+  alt: { grade: [0, 1, 1], body: 0x2a262e, rough: .42, glow: [0x4a000c, 0xa3000b, 0xe0102a, 0xff2b3f], gain: 1.5, tint: .85, top: { color: 0x0b0a0c, hem: 0x8a8378, rough: .88 },
+         ink: { deep: 0x3a0006, solid: 0xd40f2b, hot: 0xffd9dc, fresh: 0xa3000b, newest: 0xff2b3f },
          props: { metal: { color: 0x2c2b2f, metal: .85, rough: .34 }, steel: { color: 0x47464b, metal: .85, rough: .38 }, accent: { color: 0xa3000b, metal: 0, rough: .38 }, pad: 0x1a191b, rubber: 0x121213,
                   frame: { color: 0x1c1c1f, metal: .35, rough: .5 }, frame2: { color: 0x38373c, metal: .7, rough: .38 }, plate: 0x171618, fabric: 0x1a191b, band: 0xa3000b, foam: 0x141315, wood: 0x1c1a19, door_wood: 0x1a1a1c, door_trim: 0x2e2d31 } }
 };
@@ -7395,6 +7723,11 @@ function r3t(world){
   R3T = { key, eng: makeTrainer3D({ body: d3Body(), clips: D3_STYLES.plain.base, trainer: "demo3d_trainer/", stage: W.base, world: W.world, look: TRAINER_LOOK[t] || TRAINER_LOOK.soft }) };
   return R3T.eng;
 }
+/* Alt: the trainer wears the user's own cycle tattoos (pet/tattoo_cycle.js TCYCLE.skin: rebuilt from the history, never stored) */
+function d3Ink(eng){
+  if (appType() !== "alt" || typeof TCYCLE === "undefined" || !TCYCLE.skin) return;
+  TCYCLE.skin().then(a => { const k = (a && a.key) || ""; if (!R3T || R3T.eng !== eng || R3T.ink === k) return; R3T.ink = k; eng.setInk(a); }).catch(() => {});
+}
 function r3(style){
   if (R3S[style] || R3fail[style]) return R3S[style] || null;
   if (typeof makeRobot3D !== "function" || !window.WebGLRenderingContext){ R3fail[style] = true; return null; }
@@ -7408,7 +7741,7 @@ function d3Open(host, id, paused){
   const tr = pk.style === "trainer", R = tr ? r3t(pk.world) : r3(pk.style); if (!R) return tr ? (R3fail.trainer = true, d3Open(host, id, paused)) : false;
   if (R3 && R3 !== R) R3.close();
   if (R3host && R3host !== host){ R3host.hidden = true; R3host.innerHTML = ""; }
-  R3 = R; R3host = host; host.hidden = false; R.neutral = !!appTypeDef().demo.neutral;
+  R3 = R; R3host = host; host.hidden = false; R.neutral = !!appTypeDef().demo.neutral; if (tr) d3Ink(R);
   const look = tr ? pk.world : pk.style; host.classList.toggle("plain", look === "plain"); host.classList.toggle("punk", look === "punk");
   host.innerHTML = `<div class="d3ld">${tr ? "Carregando a demonstração…" : skinOf() === "alt" ? "Chamando o Lux…" : vx("Chamando o robozinho…", "Carregando a demonstração…")}</div><span class="d3hint">${vx("arrasta pra girar", "arraste para girar")}</span>`;
   R.open(host, pk.cid, { paused }).then(live => { if (!live || !host.isConnected) return; const l = $(".d3ld", host); if (l) l.remove(); })
